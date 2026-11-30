@@ -71,6 +71,18 @@ export async function GET(req: Request) {
     if (type === "testimonials") {
       return NextResponse.json({ success: true, data: db.getTestimonials(org || undefined) }, { headers: corsHeaders });
     }
+    if (type === "blogs" || type === "blog") {
+      return NextResponse.json({ success: true, data: db.getBlogPosts() }, { headers: corsHeaders });
+    }
+    if (type === "pages" || type === "page") {
+      return NextResponse.json({ success: true, data: db.getCMSPages(org || undefined) }, { headers: corsHeaders });
+    }
+    if (type === "donations" || type === "donation") {
+      return NextResponse.json({ success: true, data: db.getDonations() }, { headers: corsHeaders });
+    }
+    if (type === "enquiries" || type === "enquiry") {
+      return NextResponse.json({ success: true, data: db.getEnquiries(org || undefined) }, { headers: corsHeaders });
+    }
 
     return NextResponse.json({ success: false, error: "Invalid type parameter" }, { status: 400, headers: corsHeaders });
   } catch (err: any) {

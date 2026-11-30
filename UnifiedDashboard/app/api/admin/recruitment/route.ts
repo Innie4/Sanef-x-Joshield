@@ -2,6 +2,16 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/data-store";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+};
+
+export async function OPTIONS() {
+  return new NextResponse(null, { status: 200, headers: corsHeaders });
+}
+
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const orgId = searchParams.get("organizationId") || "org-jossyshield";
@@ -85,7 +95,37 @@ export async function GET(req: Request) {
     success: true,
     applications: db.getJobApplications(orgId),
     talentPool: db.getTalentPool(orgId),
-  });
+  }, { headers: corsHeaders });
+}
+
+export async function POST(req: Request) {
+  try {
+    const body = await req.json();
+
+    if (isSupabaseConfigured()) {
+      try {
+        const supabase = getSupabaseAdmin();
+        if (supabase) {
+          await supabase.from("job_applications").insert({
+            organization_id: "11111111-1111-1111-1111-111111111111",
+            applicant_name: body.applicantName || body.fullName || body.name || "Candidate",
+            email: body.email || "applicant@local.domain",
+            phone: body.phone || "N/A",
+            experience_years: parseInt(body.experienceYears || body.experience) || 1,
+            pipeline_status: "new",
+            notes: `Role: ${body.role || "General Pool"}. Qualifications: ${body.qualifications || "Standard"}`,
+          });
+        }
+      } catch (e) {
+        console.error("Error creating candidate in Supabase:", e);
+      }
+    }
+
+    const created = db.createJobApplication(body);
+    return NextResponse.json({ success: true, application: created }, { headers: corsHeaders });
+  } catch (err: any) {
+    return NextResponse.json({ success: false, error: err.message }, { status: 500, headers: corsHeaders });
+  }
 }
 
 export async function PATCH(req: Request) {
@@ -114,12 +154,12 @@ export async function PATCH(req: Request) {
 
     if (talentPoolAvailability) {
       const updated = db.updateTalentPoolAvailability(id, talentPoolAvailability);
-      return NextResponse.json({ success: true, profile: updated });
+      return NextResponse.json({ success: true, profile: updated }, { headers: corsHeaders });
     }
     const updated = db.updateApplicationStatus(id, stage, note);
-    return NextResponse.json({ success: true, application: updated });
+    return NextResponse.json({ success: true, application: updated }, { headers: corsHeaders });
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: err.message }, { status: 500, headers: corsHeaders });
   }
 }
 
@@ -129,7 +169,7 @@ export async function DELETE(req: Request) {
     const id = searchParams.get("id");
     const isPool = searchParams.get("type") === "talent_pool";
     if (!id) {
-      return NextResponse.json({ success: false, error: "Missing id" }, { status: 400 });
+      return NextResponse.json({ success: false, error: "Missing id" }, { status: 400, headers: corsHeaders });
     }
 
     if (isSupabaseConfigured()) {
@@ -148,8 +188,8 @@ export async function DELETE(req: Request) {
     }
 
     const deleted = isPool ? db.deleteTalentPoolProfile(id) : db.deleteJobApplication(id);
-    return NextResponse.json({ success: true, deleted });
+    return NextResponse.json({ success: true, deleted }, { headers: corsHeaders });
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: err.message }, { status: 500, headers: corsHeaders });
   }
 }

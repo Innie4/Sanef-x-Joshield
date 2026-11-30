@@ -20,6 +20,25 @@ export async function POST(req: Request) {
       }
     }
 
+    // Forward to Unified Dashboard API
+    const dashboardApi = process.env.NEXT_PUBLIC_DASHBOARD_API_URL || "http://localhost:3000";
+    try {
+      await fetch(`${dashboardApi}/api/admin/enquiries`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          organizationId: "org-jossyshield",
+          senderName: body.name || body.fullName || "Visitor",
+          email: body.email || "visitor@client.com",
+          phone: body.phone || "N/A",
+          organisation: body.organisation || "Commercial Client",
+          subject: body.service || body.subject || "Security Services Inquiry",
+          message: body.message || "",
+          channel: "Web Form",
+        }),
+      });
+    } catch (_) {}
+
     return NextResponse.json({
       success: true,
       message: "Message received by JossyShield operations dispatch.",

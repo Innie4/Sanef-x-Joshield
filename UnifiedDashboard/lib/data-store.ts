@@ -218,6 +218,7 @@ export interface EnquiryRecord {
   senderName: string;
   organisation: string;
   email: string;
+  phone?: string;
   channel: "Web Form" | "WhatsApp" | "Email";
   subject: string;
   receivedDate: string;
@@ -1231,6 +1232,9 @@ let vacanciesData: VacancyRecord[] = [...VACANCIES_DATA];
 let serviceOfferings: ServiceOfferingRecord[] = [...SERVICE_OFFERINGS];
 let testimonialsData: TestimonialRecord[] = [...TESTIMONIALS_DATA];
 let blogPosts: BlogPost[] = [...BLOG_POSTS];
+let cmsPages: CMSPage[] = [...CMS_PAGES];
+let enquiriesData: EnquiryRecord[] = [...ENQUIRIES_DATA];
+let donationsData: DonationRecord[] = [...DONATIONS_DATA];
 
 // ==============================================================================
 // IN-MEMORY API REPOSITORY (Preserves live REST API compatibility)
@@ -1517,6 +1521,179 @@ export const db = {
   deleteMarketplaceRequest(id: string) {
     const target = marketplaceRequests.find((r) => r.id === id);
     marketplaceRequests = marketplaceRequests.filter((r) => r.id !== id);
+    return Boolean(target);
+  },
+  createMarketplaceRequest(payload: any) {
+    const seq = Math.floor(1000 + Math.random() * 8999);
+    const created: MarketplaceRequest = {
+      id: `mreq-${Date.now()}`,
+      organizationId: "org-jossyshield",
+      referenceNumber: payload.referenceNumber || `JS-REQ-2026-${seq}`,
+      clientName: payload.clientName || payload.fullName || payload.name || "Client Requisition",
+      organisationName: payload.organisationName || payload.organisation || payload.company || "Independent Entity",
+      email: payload.email || "client@requisition.local",
+      phone: payload.phone || "N/A",
+      serviceCategory: payload.serviceCategory || payload.serviceType || "Security Services",
+      serviceSubType: payload.serviceSubType || "Commercial Guarding",
+      location: payload.location || "Lagos, Nigeria",
+      requestedDate: new Date().toISOString().slice(0, 10),
+      preferredStartDate: payload.preferredStartDate || payload.startDate || "2026-12-01",
+      status: "New",
+      assignedManager: "Unassigned (Pending Triage)",
+      payload: payload.payload || payload,
+      followUpTimeline: [
+        {
+          id: `ft-${Date.now()}`,
+          timestamp: new Date().toISOString().slice(0, 16).replace("T", " "),
+          author: "System Intake",
+          entry: "New service request received via JossyShield Marketplace portal.",
+        },
+      ],
+    };
+    marketplaceRequests = [created, ...marketplaceRequests];
+    return created;
+  },
+  createJobApplication(payload: any) {
+    const seq = Math.floor(1000 + Math.random() * 8999);
+    const created: JobApplication = {
+      id: `app-${Date.now()}`,
+      organizationId: "org-jossyshield",
+      referenceCode: payload.referenceCode || payload.applicantId || `JS-APP-2026-${seq}`,
+      applicantName: payload.applicantName || payload.fullName || payload.name || "Candidate",
+      email: payload.email || "applicant@local.domain",
+      phone: payload.phone || "N/A",
+      role: payload.role || "General Security Personnel",
+      sourceType: payload.isGeneralPool ? "General Talent Pool" : "Vacancy",
+      location: payload.location || "Lagos, Nigeria",
+      experienceYears: Number(payload.experienceYears || payload.experience) || 2,
+      qualifications: payload.qualifications || "Clean vetting background",
+      availability: payload.availability || "Immediate",
+      cvFileName: payload.cvFileName || "applicant_cv.pdf",
+      cvFileSize: payload.cvFileSize || "1.2 MB",
+      cvSummary: payload.cvSummary || `Applicant for ${payload.role || "Security post"}. Available immediately.`,
+      stage: "New Application",
+      assignedReviewer: "Evelyn Alabi",
+      appliedDate: new Date().toISOString().slice(0, 10),
+      skills: payload.skills || ["Physical Security", "Access Control"],
+      interviews: [],
+      restrictedNotes: [],
+      inTalentPool: Boolean(payload.isGeneralPool),
+    };
+    jobApplications = [created, ...jobApplications];
+    return created;
+  },
+
+  // --- Blog Articles ---
+  getBlogPosts() {
+    return blogPosts;
+  },
+  createBlogPost(payload: Partial<BlogPost>) {
+    const seq = Math.floor(100 + Math.random() * 900);
+    const created: BlogPost = {
+      id: `blog-${Date.now()}`,
+      organizationId: "org-sanef",
+      refId: payload.refId || `SAN-ART-${seq}`,
+      title: payload.title || "Untitled Field Report",
+      category: payload.category || "Field Evidence",
+      author: payload.author || "SANEF Research Desk",
+      publishedDate: payload.publishedDate || new Date().toISOString().slice(0, 10),
+      status: payload.status || "Published",
+      featured: Boolean(payload.featured),
+    };
+    blogPosts = [created, ...blogPosts];
+    return created;
+  },
+  updateBlogPost(id: string, updates: Partial<BlogPost>) {
+    blogPosts = blogPosts.map((b) => (b.id === id ? { ...b, ...updates } : b));
+    return blogPosts.find((b) => b.id === id);
+  },
+  deleteBlogPost(id: string) {
+    const target = blogPosts.find((b) => b.id === id);
+    blogPosts = blogPosts.filter((b) => b.id !== id);
+    return Boolean(target);
+  },
+
+  // --- CMS Pages ---
+  getCMSPages(orgId?: string) {
+    if (!orgId) return cmsPages;
+    return cmsPages.filter((p) => p.organizationId === orgId);
+  },
+  updateCMSPage(id: string, updates: Partial<CMSPage>) {
+    cmsPages = cmsPages.map((p) =>
+      p.id === id
+        ? {
+            ...p,
+            ...updates,
+            lastUpdated: new Date().toISOString().slice(0, 10),
+          }
+        : p
+    );
+    return cmsPages.find((p) => p.id === id);
+  },
+
+  // --- Donations ---
+  getDonations() {
+    return donationsData;
+  },
+  createDonation(payload: Partial<DonationRecord>) {
+    const seq = Math.floor(1000 + Math.random() * 9000);
+    const created: DonationRecord = {
+      id: `don-${Date.now()}`,
+      organizationId: "org-sanef",
+      refId: payload.refId || `SANEF-DON-2026-${seq}`,
+      donorName: payload.donorName || "Anonymous Supporter",
+      campaign: payload.campaign || "Community Infrastructure Fund",
+      amount: payload.amount || (payload as any).amountFormatted || `₦${Number((payload as any).amountNaira || 50000).toLocaleString()}`,
+      method: payload.method || "Bank Transfer",
+      date: payload.date || new Date().toISOString().slice(0, 10),
+      status: payload.status || "Verified",
+    };
+    donationsData = [created, ...donationsData];
+    return created;
+  },
+  updateDonation(id: string, updates: Partial<DonationRecord>) {
+    donationsData = donationsData.map((d) => (d.id === id ? { ...d, ...updates } : d));
+    return donationsData.find((d) => d.id === id);
+  },
+  deleteDonation(id: string) {
+    const target = donationsData.find((d) => d.id === id);
+    donationsData = donationsData.filter((d) => d.id !== id);
+    return Boolean(target);
+  },
+
+  // --- Enquiries ---
+  getEnquiries(orgId?: string) {
+    if (!orgId) return enquiriesData;
+    return enquiriesData.filter((e) => e.organizationId === orgId);
+  },
+  createEnquiry(payload: Partial<EnquiryRecord>) {
+    const seq = Math.floor(100 + Math.random() * 900);
+    const org = payload.organizationId || "org-sanef";
+    const prefix = org === "org-sanef" ? "SAN-ENQ-2026" : "JS-ENQ-2026";
+    const created: EnquiryRecord = {
+      id: `enq-${Date.now()}`,
+      organizationId: org,
+      refId: payload.refId || `${prefix}-${seq}`,
+      senderName: payload.senderName || (payload as any).name || (payload as any).fullName || "Citizen / Visitor",
+      organisation: payload.organisation || (payload as any).company || "Community",
+      email: payload.email || "visitor@contact.local",
+      channel: payload.channel || "Web Form",
+      subject: payload.subject || (payload as any).topic || (payload as any).service || "General Inquiry",
+      receivedDate: new Date().toISOString().slice(0, 10),
+      status: "New",
+      assignedTo: org === "org-sanef" ? "Secretariat Ward Lead" : "Operations Dispatch",
+      message: payload.message || "",
+    };
+    enquiriesData = [created, ...enquiriesData];
+    return created;
+  },
+  updateEnquiry(id: string, updates: Partial<EnquiryRecord>) {
+    enquiriesData = enquiriesData.map((e) => (e.id === id ? { ...e, ...updates } : e));
+    return enquiriesData.find((e) => e.id === id);
+  },
+  deleteEnquiry(id: string) {
+    const target = enquiriesData.find((e) => e.id === id);
+    enquiriesData = enquiriesData.filter((e) => e.id !== id);
     return Boolean(target);
   },
 };

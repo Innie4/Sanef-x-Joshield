@@ -670,3 +670,96 @@ export async function getLivePartners(): Promise<PartnerProfile[]> {
   return SANEF_PARTNERS;
 }
 
+export async function getLiveBlogPosts(): Promise<BlogArticle[]> {
+  try {
+    const dashboardApi = process.env.NEXT_PUBLIC_DASHBOARD_API_URL || "http://localhost:3000";
+    const res = await fetch(`${dashboardApi}/api/content?type=blogs&org=org-sanef`, { next: { revalidate: 10 } });
+    if (res.ok) {
+      const json = await res.json();
+      if (json.success && json.data && json.data.length > 0) {
+        return json.data.map((b: any) => ({
+          slug: b.refId ? b.refId.toLowerCase().replace(/[^a-z0-9]+/g, "-") : "dispatch",
+          title: b.title,
+          category: (b.category || "Field Evidence") as any,
+          publishedDate: b.publishedDate || "20 Nov 2026",
+          readTime: "4 min read",
+          author: b.author || "SANEF Field Secretariat",
+          authorRole: "Field Evidence Team",
+          coverImage: "/images/ajegunle-solar-dusk.jpg",
+          coverCaption: `${b.title} · Field Documentation`,
+          excerpt: `Documented dispatches and evaluation reports regarding ${b.title}.`,
+          body: [
+            `Documented dispatches and evaluation reports regarding ${b.title}.`,
+            "SANEF maintains an open evidence ledger across all community projects, recording raw data and verified milestones.",
+          ],
+          featured: Boolean(b.featured),
+        }));
+      }
+    }
+  } catch (e) {
+    // Fall back to static blog posts
+  }
+  return SANEF_BLOG_POSTS;
+}
+
+export async function getLiveEvents(): Promise<CommunityEvent[]> {
+  try {
+    const dashboardApi = process.env.NEXT_PUBLIC_DASHBOARD_API_URL || "http://localhost:3000";
+    const res = await fetch(`${dashboardApi}/api/content?type=events&org=org-sanef`, { next: { revalidate: 10 } });
+    if (res.ok) {
+      const json = await res.json();
+      if (json.success && json.data && json.data.length > 0) {
+        return json.data.map((e: any) => {
+          const parts = (e.date || "28 Nov 2026").split(" ");
+          return {
+            id: e.id,
+            day: parts[0] || "28",
+            month: parts[1] || "Nov",
+            year: parts[2] || "2026",
+            fullDate: e.date || "28 Nov 2026",
+            title: e.title,
+            location: e.location || "Lagos Field Center",
+            status: (e.status === "Past" ? "Past" : "Upcoming") as "Upcoming" | "Past",
+            category: "Townhall",
+            description: `${e.title} holding at ${e.location || "Lagos"}. Expected attendance: ${e.attendees || "50"}.`,
+            registrationLabel: "Register for Session",
+          };
+        });
+      }
+    }
+  } catch (e) {
+    // Fall back to static events
+  }
+  return SANEF_EVENTS;
+}
+
+export async function getLiveVacancies(): Promise<SANEFVacancy[]> {
+  try {
+    const dashboardApi = process.env.NEXT_PUBLIC_DASHBOARD_API_URL || "http://localhost:3000";
+    const res = await fetch(`${dashboardApi}/api/content?type=vacancies&org=org-sanef`, { next: { revalidate: 10 } });
+    if (res.ok) {
+      const json = await res.json();
+      if (json.success && json.data && json.data.length > 0) {
+        return json.data.map((v: any) => ({
+          id: v.id,
+          refId: v.refId || "SAN-VAC-01",
+          title: v.title,
+          department: "Secretariat & Operations",
+          location: v.location || "Lagos, Nigeria",
+          contractType: v.type || "Full-Time",
+          deadline: v.deadline || "Open Until Filled",
+          summary: `Opportunity to join SANEF as ${v.title} driving community safety and evidence documentation.`,
+          requirements: [
+            "Strong commitment to grassroots community engagement and transparent reporting.",
+            "Relevant field experience in municipal operations or project monitoring.",
+            "Fluency in English and working knowledge of local languages.",
+          ],
+        }));
+      }
+    }
+  } catch (e) {
+    // Fall back to static vacancies
+  }
+  return SANEF_VACANCIES;
+}
+

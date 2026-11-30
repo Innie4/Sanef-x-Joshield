@@ -26,6 +26,26 @@ export async function POST(req: Request) {
       }
     }
 
+    // Forward to Unified Dashboard API
+    const dashboardApi = process.env.NEXT_PUBLIC_DASHBOARD_API_URL || "http://localhost:3000";
+    try {
+      await fetch(`${dashboardApi}/api/admin/marketplace`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          clientName: body.fullName || body.name || body.organisation || "Client Requisition",
+          company: body.organisation || body.company || "Private Entity",
+          category: body.serviceCategory || "Security",
+          serviceType: body.serviceType || body.service || "Commercial Guarding",
+          location: body.location || "Lagos, Nigeria",
+          phone: body.phone || "N/A",
+          email: body.email || "client@request.local",
+          status: "New",
+          payload: body,
+        }),
+      });
+    } catch (_) {}
+
     return NextResponse.json({
       success: true,
       referenceNumber,

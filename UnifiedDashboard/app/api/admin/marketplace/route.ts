@@ -2,6 +2,16 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/data-store";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+};
+
+export async function OPTIONS() {
+  return new NextResponse(null, { status: 200, headers: corsHeaders });
+}
+
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const orgId = searchParams.get("organizationId") || "org-jossyshield";
@@ -71,7 +81,39 @@ export async function GET(req: Request) {
   return NextResponse.json({
     success: true,
     requests: db.getMarketplaceRequests(orgId),
-  });
+  }, { headers: corsHeaders });
+}
+
+export async function POST(req: Request) {
+  try {
+    const body = await req.json();
+    if (isSupabaseConfigured()) {
+      try {
+        const supabase = getSupabaseAdmin();
+        if (supabase) {
+          await supabase.from("marketplace_requests").insert({
+            organization_id: "11111111-1111-1111-1111-111111111111",
+            reference_number: body.referenceNumber || `JS-REQ-2026-${Math.floor(1000 + Math.random() * 8999)}`,
+            service_type: body.serviceCategory || body.serviceType || "Commercial Security",
+            client_name: body.clientName || body.fullName || body.name || "Client Requisition",
+            company_name: body.organisationName || body.organisation || null,
+            email: body.email || "client@request.local",
+            phone: body.phone || "N/A",
+            location: body.location || "Lagos, Nigeria",
+            details_json: body,
+            status: "new",
+          });
+        }
+      } catch (e) {
+        console.error("Error creating marketplace request in Supabase:", e);
+      }
+    }
+
+    const created = db.createMarketplaceRequest(body);
+    return NextResponse.json({ success: true, request: created }, { headers: corsHeaders });
+  } catch (err: any) {
+    return NextResponse.json({ success: false, error: err.message }, { status: 500, headers: corsHeaders });
+  }
 }
 
 export async function PATCH(req: Request) {
@@ -100,9 +142,9 @@ export async function PATCH(req: Request) {
     return NextResponse.json({
       success: true,
       request: updated,
-    });
+    }, { headers: corsHeaders });
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: err.message }, { status: 500, headers: corsHeaders });
   }
 }
 
@@ -111,7 +153,7 @@ export async function DELETE(req: Request) {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
     if (!id) {
-      return NextResponse.json({ success: false, error: "Missing request id" }, { status: 400 });
+      return NextResponse.json({ success: false, error: "Missing request id" }, { status: 400, headers: corsHeaders });
     }
 
     if (isSupabaseConfigured()) {
@@ -126,8 +168,8 @@ export async function DELETE(req: Request) {
     }
 
     const deleted = db.deleteMarketplaceRequest(id);
-    return NextResponse.json({ success: true, deleted });
+    return NextResponse.json({ success: true, deleted }, { headers: corsHeaders });
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: err.message }, { status: 500, headers: corsHeaders });
   }
 }

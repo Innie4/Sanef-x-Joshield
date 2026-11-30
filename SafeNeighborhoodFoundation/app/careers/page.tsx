@@ -1,19 +1,40 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { MapPin, Calendar, CheckCircle2 } from "lucide-react";
-import { SANEF_VACANCIES } from "@/lib/data";
+import { SANEF_VACANCIES, getLiveVacancies, type SANEFVacancy } from "@/lib/data";
 
 export default function CareersPage() {
+  const [vacanciesList, setVacanciesList] = useState<SANEFVacancy[]>(SANEF_VACANCIES);
   const [selectedVacancy, setSelectedVacancy] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const [form, setForm] = useState({ name: "", email: "", phone: "", note: "" });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    getLiveVacancies().then((live) => {
+      if (live && live.length > 0) setVacanciesList(live);
+    });
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const ref = `SAN-APP-2026-${Math.floor(1000 + Math.random() * 9000)}`;
-    setSubmittedRef(ref);
-    setForm({ name: "", email: "", phone: "", note: "" });
+    try {
+      const res = await fetch("/api/careers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...form,
+          role: selectedVacancy || "Field Fellow",
+        }),
+      });
+      const data = await res.json();
+      setSubmittedRef(data.applicantId || `SAN-APP-2026-${Math.floor(1000 + Math.random() * 9000)}`);
+      setForm({ name: "", email: "", phone: "", note: "" });
+    } catch {
+      const ref = `SAN-APP-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+      setSubmittedRef(ref);
+      setForm({ name: "", email: "", phone: "", note: "" });
+    }
   };
 
   return (
@@ -33,7 +54,7 @@ export default function CareersPage() {
         </div>
 
         <div className="mt-10 space-y-6">
-          {SANEF_VACANCIES.map((vac) => (
+          {vacanciesList.map((vac) => (
             <article key={vac.id} className="rounded-[10px] border border-[#E7E5E4] bg-white p-6 sm:p-8">
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                 <div>

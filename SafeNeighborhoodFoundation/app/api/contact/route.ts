@@ -20,6 +20,25 @@ export async function POST(req: Request) {
       }
     }
 
+    // Forward to Unified Dashboard API
+    const dashboardApi = process.env.NEXT_PUBLIC_DASHBOARD_API_URL || "http://localhost:3000";
+    try {
+      await fetch(`${dashboardApi}/api/admin/enquiries`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          organizationId: "org-sanef",
+          senderName: body.name || body.fullName || "Community Member",
+          email: body.email || "visitor@community.org",
+          phone: body.phone || "N/A",
+          organisation: body.organisation || "General Public",
+          subject: body.programme || body.topic || body.subject || "Community Outreach",
+          message: body.message || "",
+          channel: "Web Form",
+        }),
+      });
+    } catch (_) {}
+
     return NextResponse.json({
       success: true,
       message: "Enquiry delivered to SANEF Community Secretariat.",

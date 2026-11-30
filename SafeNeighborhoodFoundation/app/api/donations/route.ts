@@ -22,6 +22,22 @@ export async function POST(req: Request) {
       }
     }
 
+    // Forward to Unified Dashboard API
+    const dashboardApi = process.env.NEXT_PUBLIC_DASHBOARD_API_URL || "http://localhost:3000";
+    try {
+      await fetch(`${dashboardApi}/api/admin/donations`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          donorName: body.donorName || "Supporter",
+          campaign: body.campaign || "Community Infrastructure",
+          amount: body.amount ? (typeof body.amount === "number" ? `₦${body.amount.toLocaleString()}` : String(body.amount)) : "₦50,000",
+          method: body.paymentMethod || "Bank Transfer",
+          status: "Pending",
+        }),
+      });
+    } catch (_) {}
+
     return NextResponse.json({
       success: true,
       referenceId,

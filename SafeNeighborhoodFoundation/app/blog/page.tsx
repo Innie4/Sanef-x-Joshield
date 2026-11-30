@@ -1,18 +1,25 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { SANEF_BLOG_POSTS } from "@/lib/data";
+import { SANEF_BLOG_POSTS, getLiveBlogPosts, type BlogArticle } from "@/lib/data";
 
 export default function BlogPage() {
+  const [posts, setPosts] = useState<BlogArticle[]>(SANEF_BLOG_POSTS);
   const [category, setCategory] = useState("All");
   const categories = ["All", "Field Evidence", "School Safety", "Youth Mediation"];
 
+  useEffect(() => {
+    getLiveBlogPosts().then((live) => {
+      if (live && live.length > 0) setPosts(live);
+    });
+  }, []);
+
   const filtered =
     category === "All"
-      ? SANEF_BLOG_POSTS
-      : SANEF_BLOG_POSTS.filter((p) => p.category === category);
+      ? posts
+      : posts.filter((p) => p.category === category);
 
   const featured = filtered[0];
   const rest = filtered.slice(1);

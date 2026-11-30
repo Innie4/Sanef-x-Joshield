@@ -71,6 +71,10 @@ import {
   type ServiceOfferingRecord,
   type VacancyRecord,
   type TestimonialRecord,
+  type BlogPost,
+  type CMSPage,
+  type MediaAsset,
+  type PlatformUser,
 } from "@/lib/data-store";
 
 type NavItem = {
@@ -248,8 +252,13 @@ export default function DashboardShell() {
   const [testimonials, setTestimonials] = useState<TestimonialRecord[]>(() =>
     db.getTestimonials()
   );
+  const [blogPosts, setBlogPosts] = useState<BlogPost[]>(() => db.getBlogPosts());
+  const [cmsPages, setCmsPages] = useState<CMSPage[]>(() => db.getCMSPages());
+  const [donations, setDonations] = useState<DonationRecord[]>(() => db.getDonations());
+  const [enquiries, setEnquiries] = useState<EnquiryRecord[]>(() => db.getEnquiries());
+  const [mediaAssets, setMediaAssets] = useState<MediaAsset[]>(MEDIA_ASSETS);
+  const [platformUsers, setPlatformUsers] = useState<PlatformUser[]>(PLATFORM_USERS);
   const [modalConfig, setModalConfig] = useState<ModalConfig | null>(null);
-  const [enquiries, setEnquiries] = useState<EnquiryRecord[]>(ENQUIRIES_DATA);
   const [activities, setActivities] = useState(ACTIVITY_LOGS);
 
   const handleSaveEntity = async (type: EntityType, mode: "create" | "edit", formData: any) => {
@@ -380,6 +389,114 @@ export default function DashboardShell() {
           setTestimonials((prev) => prev.map((t) => (t.id === formData.id ? { ...t, ...formData } : t)));
           showToast(`Updated testimonial for ${formData.clientName}`);
         }
+      } else if (type === "blog") {
+        if (mode === "create") {
+          const res = await fetch("/api/admin/blogs", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(formData),
+          });
+          const json = await res.json();
+          const item = json.blog || db.createBlogPost(formData);
+          setBlogPosts((prev) => [item, ...prev]);
+          showToast(`Published article ${item.title}`);
+        } else {
+          await fetch("/api/admin/blogs", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(formData),
+          });
+          db.updateBlogPost(formData.id, formData);
+          setBlogPosts((prev) => prev.map((b) => (b.id === formData.id ? { ...b, ...formData } : b)));
+          showToast(`Updated article ${formData.title}`);
+        }
+      } else if (type === "page") {
+        await fetch("/api/admin/pages", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(formData),
+        });
+        db.updateCMSPage(formData.id, formData);
+        setCmsPages((prev) => prev.map((p) => (p.id === formData.id ? { ...p, ...formData } : p)));
+        showToast(`Updated page ${formData.title}`);
+      } else if (type === "donation") {
+        if (mode === "create") {
+          const res = await fetch("/api/admin/donations", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(formData),
+          });
+          const json = await res.json();
+          const item = json.donation || db.createDonation(formData);
+          setDonations((prev) => [item, ...prev]);
+          showToast(`Recorded donation from ${item.donorName}`);
+        } else {
+          await fetch("/api/admin/donations", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(formData),
+          });
+          db.updateDonation(formData.id, formData);
+          setDonations((prev) => prev.map((d) => (d.id === formData.id ? { ...d, ...formData } : d)));
+          showToast(`Updated donation ${formData.refId}`);
+        }
+      } else if (type === "enquiry") {
+        if (mode === "create") {
+          const res = await fetch("/api/admin/enquiries", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(formData),
+          });
+          const json = await res.json();
+          const item = json.enquiry || db.createEnquiry(formData);
+          setEnquiries((prev) => [item, ...prev]);
+          showToast(`Logged enquiry from ${item.senderName}`);
+        } else {
+          await fetch("/api/admin/enquiries", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(formData),
+          });
+          db.updateEnquiry(formData.id, formData);
+          setEnquiries((prev) => prev.map((e) => (e.id === formData.id ? { ...e, ...formData } : e)));
+          showToast(`Updated enquiry ${formData.refId}`);
+        }
+      } else if (type === "media") {
+        const seq = Math.floor(100 + Math.random() * 900);
+        const newAsset: MediaAsset = {
+          id: `med-${Date.now()}`,
+          organizationId: activeOrgId,
+          refId: `MED-${seq}`,
+          fileName: formData.fileName || "new-asset.png",
+          fileSize: formData.fileSize || "1.2 MB",
+          type: formData.type || "Image",
+          url: formData.url || "https://images.unsplash.com/photo-1541872703-74c5e44368f9?auto=format&fit=crop&w=1200&q=80",
+          uploadedBy: activePersona === "super_admin" ? "Inimfon Udoh" : "Content Team",
+          uploadedAt: new Date().toISOString().slice(0, 10),
+          accessScope: formData.accessScope || "Public",
+        };
+        setMediaAssets((prev) => [newAsset, ...prev]);
+        showToast(`Uploaded asset ${newAsset.fileName}`);
+      } else if (type === "user") {
+        if (mode === "create") {
+          const newUser: PlatformUser = {
+            id: `usr-${Date.now()}`,
+            name: formData.name,
+            email: formData.email,
+            sanefRole: formData.sanefRole || null,
+            jossyRole: formData.jossyRole || null,
+            lastActive: "Just now",
+            status: "Active",
+            permissionsSummary: formData.permissionsSummary || "General Access",
+          };
+          setPlatformUsers((prev) => [newUser, ...prev]);
+          showToast(`Added platform user ${newUser.name}`);
+        } else {
+          setPlatformUsers((prev) =>
+            prev.map((u) => (u.id === formData.id ? { ...u, ...formData } : u))
+          );
+          showToast(`Updated user ${formData.name}`);
+        }
       }
     } catch (e: any) {
       showToast(`Error: ${e.message}`);
@@ -430,6 +547,29 @@ export default function DashboardShell() {
         db.deleteJobApplication(id);
         setApplications((prev) => prev.filter((a) => a.id !== id));
         showToast("Candidate application removed");
+      } else if (type === "blog") {
+        await fetch(`/api/admin/blogs?id=${id}`, { method: "DELETE" });
+        db.deleteBlogPost(id);
+        setBlogPosts((prev) => prev.filter((b) => b.id !== id));
+        showToast("Article deleted");
+      } else if (type === "donation") {
+        await fetch(`/api/admin/donations?id=${id}`, { method: "DELETE" });
+        db.deleteDonation(id);
+        setDonations((prev) => prev.filter((d) => d.id !== id));
+        if (selectedDonation?.id === id) setSelectedDonation(null);
+        showToast("Donation record removed");
+      } else if (type === "enquiry") {
+        await fetch(`/api/admin/enquiries?id=${id}`, { method: "DELETE" });
+        db.deleteEnquiry(id);
+        setEnquiries((prev) => prev.filter((e) => e.id !== id));
+        if (selectedEnquiry?.id === id) setSelectedEnquiry(null);
+        showToast("Enquiry removed");
+      } else if (type === "media") {
+        setMediaAssets((prev) => prev.filter((m) => m.id !== id));
+        showToast("Media asset deleted");
+      } else if (type === "user") {
+        setPlatformUsers((prev) => prev.filter((u) => u.id !== id));
+        showToast("User removed from platform");
       }
     } catch (e: any) {
       showToast(`Delete failed: ${e.message}`);
@@ -922,9 +1062,9 @@ export default function DashboardShell() {
   const activeNavObj = navItems.find((n) => n.id === activeModule) || navItems[0];
   const orgActivities = activities.filter((a) => a.organizationId === activeOrgId);
   const orgEnquiries = enquiries.filter((e) => e.organizationId === activeOrgId);
-  const orgPages = CMS_PAGES.filter((p) => p.organizationId === activeOrgId);
-  const orgMedia = MEDIA_ASSETS.filter((m) => m.organizationId === activeOrgId);
-  const orgVacancies = VACANCIES_DATA.filter((v) => v.organizationId === activeOrgId);
+  const orgPages = cmsPages.filter((p) => p.organizationId === activeOrgId);
+  const orgMedia = mediaAssets.filter((m) => m.organizationId === activeOrgId);
+  const orgVacancies = vacancies.filter((v) => v.organizationId === activeOrgId);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#FAFAFA] text-[#09090B]">
@@ -2169,6 +2309,7 @@ export default function DashboardShell() {
                           <th className="px-4 py-2.5">Status</th>
                           <th className="px-4 py-2.5">Updated By</th>
                           <th className="px-4 py-2.5 text-right">Last Updated</th>
+                          <th className="px-4 py-2.5 text-right">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#E4E4E7] text-[13px]">
@@ -2187,6 +2328,16 @@ export default function DashboardShell() {
                             <td className="px-4 py-3 text-right font-mono text-[12px] text-[#71717A]">
                               {pg.lastUpdated}
                             </td>
+                            <td className="px-4 py-3 text-right whitespace-nowrap">
+                              <button
+                                type="button"
+                                onClick={() => setModalConfig({ type: "page", mode: "edit", item: pg })}
+                                className="rounded-[4px] border border-[#E4E4E7] bg-white p-1.5 text-[#52525B] hover:border-[#2563EB] hover:text-[#2563EB]"
+                                title="Edit Page Metadata"
+                              >
+                                <Edit className="h-3.5 w-3.5" />
+                              </button>
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -2198,11 +2349,20 @@ export default function DashboardShell() {
 
             {activeModule === "blog" && activeOrgId === "org-sanef" && (
               <div className="space-y-4">
-                <div>
-                  <p className="font-mono text-[12px] text-[#71717A]">SANEF Editorial Dispatches</p>
-                  <h1 className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-[#09090B]">
-                    Blog & Announcements
-                  </h1>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                  <div>
+                    <p className="font-mono text-[12px] text-[#71717A]">SANEF Editorial Dispatches</p>
+                    <h1 className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-[#09090B]">
+                      Blog & Announcements
+                    </h1>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setModalConfig({ type: "blog", mode: "create" })}
+                    className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#09090B] px-3.5 py-2 text-[13px] font-medium text-white hover:bg-[#27272A]"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Post New Article
+                  </button>
                 </div>
                 <div className="overflow-hidden rounded-[6px] border border-[#E4E4E7] bg-white">
                   <div className="overflow-x-auto" data-bleed>
@@ -2214,11 +2374,12 @@ export default function DashboardShell() {
                           <th className="px-4 py-2.5">Category</th>
                           <th className="px-4 py-2.5">Author</th>
                           <th className="px-4 py-2.5">Status</th>
-                          <th className="px-4 py-2.5 text-right">Date</th>
+                          <th className="px-4 py-2.5">Date</th>
+                          <th className="px-4 py-2.5 text-right">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#E4E4E7] text-[13px]">
-                        {BLOG_POSTS.map((post) => (
+                        {blogPosts.map((post) => (
                           <tr key={post.id} className="hover:bg-[#FAFAFA]">
                             <td className="px-4 py-3 font-mono text-[12px] text-[#52525B]">{post.refId}</td>
                             <td className="px-4 py-3 font-medium text-[#09090B]">{post.title}</td>
@@ -2230,8 +2391,28 @@ export default function DashboardShell() {
                                 tone={post.status === "Published" ? "green" : "amber"}
                               />
                             </td>
-                            <td className="px-4 py-3 text-right font-mono text-[12px] text-[#71717A]">
+                            <td className="px-4 py-3 font-mono text-[12px] text-[#71717A]">
                               {post.publishedDate}
+                            </td>
+                            <td className="px-4 py-3 text-right whitespace-nowrap">
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setModalConfig({ type: "blog", mode: "edit", item: post })}
+                                  className="rounded-[4px] border border-[#E4E4E7] bg-white p-1.5 text-[#52525B] hover:border-[#2563EB] hover:text-[#2563EB]"
+                                  title="Edit Article"
+                                >
+                                  <Edit className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteEntity("blog", post.id, post.title)}
+                                  className="rounded-[4px] border border-[#E4E4E7] bg-white p-1.5 text-[#52525B] hover:border-red-600 hover:text-red-600"
+                                  title="Delete Article"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         ))}
@@ -2318,13 +2499,22 @@ export default function DashboardShell() {
 
             {activeModule === "donations" && activeOrgId === "org-sanef" && (
               <div className="space-y-4">
-                <div>
-                  <p className="font-mono text-[12px] text-[#71717A]">
-                    SANEF Campaign Ledger · Restricted Access
-                  </p>
-                  <h1 className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-[#09090B]">
-                    Donations & Institutional Grants
-                  </h1>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                  <div>
+                    <p className="font-mono text-[12px] text-[#71717A]">
+                      SANEF Campaign Ledger · Restricted Access
+                    </p>
+                    <h1 className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-[#09090B]">
+                      Donations & Institutional Grants
+                    </h1>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setModalConfig({ type: "donation", mode: "create" })}
+                    className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#09090B] px-3.5 py-2 text-[13px] font-medium text-white hover:bg-[#27272A]"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Record Donation
+                  </button>
                 </div>
                 <div className="overflow-hidden rounded-[6px] border border-[#E4E4E7] bg-white">
                   <div className="overflow-x-auto" data-bleed>
@@ -2337,11 +2527,12 @@ export default function DashboardShell() {
                           <th className="px-4 py-2.5">Amount</th>
                           <th className="px-4 py-2.5">Method</th>
                           <th className="px-4 py-2.5">Status</th>
-                          <th className="px-4 py-2.5 text-right">Date</th>
+                          <th className="px-4 py-2.5">Date</th>
+                          <th className="px-4 py-2.5 text-right">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#E4E4E7] text-[13px]">
-                        {DONATIONS_DATA.map((d) => (
+                        {donations.map((d) => (
                           <tr
                             key={d.id}
                             onClick={() => setSelectedDonation(d)}
@@ -2360,8 +2551,28 @@ export default function DashboardShell() {
                                 tone={d.status === "Verified" ? "green" : "amber"}
                               />
                             </td>
-                            <td className="px-4 py-3 text-right font-mono text-[12px] text-[#71717A]">
+                            <td className="px-4 py-3 font-mono text-[12px] text-[#71717A]">
                               {d.date}
+                            </td>
+                            <td className="px-4 py-3 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setModalConfig({ type: "donation", mode: "edit", item: d })}
+                                  className="rounded-[4px] border border-[#E4E4E7] bg-white p-1.5 text-[#52525B] hover:border-[#2563EB] hover:text-[#2563EB]"
+                                  title="Edit Donation"
+                                >
+                                  <Edit className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteEntity("donation", d.id, `${d.donorName} (${d.amount})`)}
+                                  className="rounded-[4px] border border-[#E4E4E7] bg-white p-1.5 text-[#52525B] hover:border-red-600 hover:text-red-600"
+                                  title="Delete Donation"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         ))}
@@ -2374,13 +2585,22 @@ export default function DashboardShell() {
 
             {activeModule === "enquiries" && (
               <div className="space-y-4">
-                <div>
-                  <p className="font-mono text-[12px] text-[#71717A]">
-                    Public Contact Intake · {activeOrg.shortName}
-                  </p>
-                  <h1 className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-[#09090B]">
-                    Contact Enquiries
-                  </h1>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                  <div>
+                    <p className="font-mono text-[12px] text-[#71717A]">
+                      Public Contact Intake · {activeOrg.shortName}
+                    </p>
+                    <h1 className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-[#09090B]">
+                      Contact Enquiries
+                    </h1>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setModalConfig({ type: "enquiry", mode: "create" })}
+                    className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#09090B] px-3.5 py-2 text-[13px] font-medium text-white hover:bg-[#27272A]"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Log Manual Enquiry
+                  </button>
                 </div>
                 <div className="overflow-hidden rounded-[6px] border border-[#E4E4E7] bg-white">
                   <div className="overflow-x-auto" data-bleed>
@@ -2392,7 +2612,8 @@ export default function DashboardShell() {
                           <th className="px-4 py-2.5">Subject</th>
                           <th className="px-4 py-2.5">Channel</th>
                           <th className="px-4 py-2.5">Status</th>
-                          <th className="px-4 py-2.5 text-right">Received</th>
+                          <th className="px-4 py-2.5">Received</th>
+                          <th className="px-4 py-2.5 text-right">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#E4E4E7] text-[13px]">
@@ -2415,8 +2636,28 @@ export default function DashboardShell() {
                                 tone={eq.status === "New" ? "blue" : eq.status === "Responded" ? "amber" : "green"}
                               />
                             </td>
-                            <td className="px-4 py-3 text-right font-mono text-[12px] text-[#71717A]">
+                            <td className="px-4 py-3 font-mono text-[12px] text-[#71717A]">
                               {eq.receivedDate}
+                            </td>
+                            <td className="px-4 py-3 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setModalConfig({ type: "enquiry", mode: "edit", item: eq })}
+                                  className="rounded-[4px] border border-[#E4E4E7] bg-white p-1.5 text-[#52525B] hover:border-[#2563EB] hover:text-[#2563EB]"
+                                  title="Edit Enquiry"
+                                >
+                                  <Edit className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteEntity("enquiry", eq.id, `${eq.senderName} (${eq.refId})`)}
+                                  className="rounded-[4px] border border-[#E4E4E7] bg-white p-1.5 text-[#52525B] hover:border-red-600 hover:text-red-600"
+                                  title="Delete Enquiry"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         ))}
@@ -2719,7 +2960,7 @@ export default function DashboardShell() {
 
             {activeModule === "media" && (
               <div className="space-y-4">
-                <div className="flex items-end justify-between gap-3">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                   <div>
                     <p className="font-mono text-[12px] text-[#71717A]">
                       Organisation-Scoped Storage · {activeOrg.id}
@@ -2728,13 +2969,22 @@ export default function DashboardShell() {
                       Media Library
                     </h1>
                   </div>
-                  <input
-                    type="text"
-                    value={genericSearch}
-                    onChange={(e) => setGenericSearch(e.target.value)}
-                    placeholder="Filter files..."
-                    className="rounded-[6px] border border-[#E4E4E7] bg-white px-3 py-1.5 text-[12px] text-[#09090B]"
-                  />
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={genericSearch}
+                      onChange={(e) => setGenericSearch(e.target.value)}
+                      placeholder="Filter files..."
+                      className="rounded-[6px] border border-[#E4E4E7] bg-white px-3 py-1.5 text-[12px] text-[#09090B]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setModalConfig({ type: "media", mode: "create" })}
+                      className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#09090B] px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-[#27272A]"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> Upload Asset
+                    </button>
+                  </div>
                 </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   {orgMedia
@@ -2742,7 +2992,7 @@ export default function DashboardShell() {
                       genericSearch ? m.fileName.toLowerCase().includes(genericSearch.toLowerCase()) : true
                     )
                     .map((m) => (
-                      <div key={m.id} className="overflow-hidden rounded-[6px] border border-[#E4E4E7] bg-white">
+                      <div key={m.id} className="group relative overflow-hidden rounded-[6px] border border-[#E4E4E7] bg-white">
                         <div className="flex h-32 items-center justify-center overflow-hidden border-b border-[#E4E4E7] bg-[#F4F4F5]">
                           {m.type === "Image" ? (
                             <img src={m.url} alt={m.fileName} className="h-full w-full object-cover" />
@@ -2759,10 +3009,20 @@ export default function DashboardShell() {
                           </p>
                           <div className="mt-1.5 flex items-center justify-between text-[12px] text-[#71717A]">
                             <span>{m.fileSize}</span>
-                            <StatusPill
-                              label={m.accessScope === "Public" ? "Public" : "Restricted"}
-                              tone={m.accessScope === "Public" ? "neutral" : "amber"}
-                            />
+                            <div className="flex items-center gap-1.5">
+                              <StatusPill
+                                label={m.accessScope === "Public" ? "Public" : "Restricted"}
+                                tone={m.accessScope === "Public" ? "neutral" : "amber"}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteEntity("media", m.id, m.fileName)}
+                                className="rounded p-1 text-[#71717A] hover:bg-red-50 hover:text-red-600"
+                                title="Delete Asset"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -2773,52 +3033,82 @@ export default function DashboardShell() {
 
             {activeModule === "users" && (
               <div className="space-y-4">
-                <div>
-                  <p className="font-mono text-[12px] text-[#71717A]">
-                    Multi-Organisation Memberships & Granular RBAC
-                  </p>
-                  <h1 className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-[#09090B]">
-                    Users, Memberships & Roles
-                  </h1>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                  <div>
+                    <p className="font-mono text-[12px] text-[#71717A]">
+                      Multi-Organisation Memberships & Granular RBAC
+                    </p>
+                    <h1 className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-[#09090B]">
+                      Users, Memberships & Roles
+                    </h1>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setModalConfig({ type: "user", mode: "create" })}
+                    className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#09090B] px-3.5 py-2 text-[13px] font-medium text-white hover:bg-[#27272A]"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Add User
+                  </button>
                 </div>
                 <div className="overflow-hidden rounded-[6px] border border-[#E4E4E7] bg-white">
                   <div className="overflow-x-auto" data-bleed>
                     <table className="w-full border-collapse text-left">
                       <thead>
                         <tr className="border-b border-[#E4E4E7] bg-[#FAFAFA] text-[12px] font-medium text-[#71717A]">
-                          <th className="px-4 py-2.5">User</th>
-                          <th className="px-4 py-2.5">SANEF Access</th>
-                          <th className="px-4 py-2.5">JossyShield Access</th>
-                          <th className="px-4 py-2.5">Permission Scope</th>
-                          <th className="px-4 py-2.5 text-right">Last Active</th>
+                          <th className="px-3 py-2">User</th>
+                          <th className="px-3 py-2">SANEF Access</th>
+                          <th className="px-3 py-2">JossyShield Access</th>
+                          <th className="px-3 py-2">Permission Scope</th>
+                          <th className="px-3 py-2">Last Active</th>
+                          <th className="px-3 py-2 text-right">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#E4E4E7] text-[13px]">
-                        {PLATFORM_USERS.map((u) => (
+                        {platformUsers.map((u) => (
                           <tr key={u.id} className="hover:bg-[#FAFAFA]">
-                            <td className="px-4 py-3">
+                            <td className="px-3 py-2.5">
                               <p className="font-medium text-[#09090B]">{u.name}</p>
                               <p className="font-mono text-[12px] text-[#71717A]">{u.email}</p>
                             </td>
-                            <td className="px-4 py-3 whitespace-nowrap">
+                            <td className="px-3 py-2.5 whitespace-nowrap">
                               {u.sanefRole ? (
                                 <StatusPill label={u.sanefRole} tone="green" />
                               ) : (
                                 <span className="text-[12px] text-[#A1A1AA]">None</span>
                               )}
                             </td>
-                            <td className="px-4 py-3 whitespace-nowrap">
+                            <td className="px-3 py-2.5 whitespace-nowrap">
                               {u.jossyRole ? (
                                 <StatusPill label={u.jossyRole} tone="slate" />
                               ) : (
                                 <span className="text-[12px] text-[#A1A1AA]">None</span>
                               )}
                             </td>
-                            <td className="max-w-[300px] px-4 py-3 text-[12px] text-[#52525B]">
+                            <td className="max-w-[220px] truncate px-3 py-2.5 text-[12px] text-[#52525B]" title={u.permissionsSummary}>
                               {u.permissionsSummary}
                             </td>
-                            <td className="px-4 py-3 text-right font-mono text-[12px] text-[#71717A] whitespace-nowrap">
+                            <td className="px-3 py-2.5 font-mono text-[12px] text-[#71717A] whitespace-nowrap">
                               {u.lastActive}
+                            </td>
+                            <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setModalConfig({ type: "user", mode: "edit", item: u })}
+                                  className="rounded-[4px] border border-[#E4E4E7] bg-white p-1.5 text-[#52525B] hover:border-[#2563EB] hover:text-[#2563EB]"
+                                  title="Edit User Roles"
+                                >
+                                  <Edit className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteEntity("user", u.id, u.name)}
+                                  className="rounded-[4px] border border-[#E4E4E7] bg-white p-1.5 text-[#52525B] hover:border-red-600 hover:text-red-600"
+                                  title="Delete User"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         ))}
@@ -3450,21 +3740,60 @@ export default function DashboardShell() {
               <p className="text-[12px] font-semibold text-[#71717A]">Enquiry Message</p>
               <p className="mt-1.5 leading-relaxed text-[#09090B]">{selectedEnquiry.message}</p>
             </div>
-            <div className="flex items-center justify-between rounded-[6px] border border-[#E4E4E7] bg-white p-3.5">
+            <dl className="divide-y divide-[#E4E4E7] rounded-[6px] border border-[#E4E4E7] bg-white">
+              <div className="flex justify-between px-3.5 py-2.5">
+                <dt className="text-[#71717A]">Email</dt>
+                <dd className="font-mono text-[#09090B]">{selectedEnquiry.email}</dd>
+              </div>
+              <div className="flex justify-between px-3.5 py-2.5">
+                <dt className="text-[#71717A]">Phone</dt>
+                <dd className="font-mono text-[#09090B]">{selectedEnquiry.phone || "N/A"}</dd>
+              </div>
+              <div className="flex justify-between px-3.5 py-2.5">
+                <dt className="text-[#71717A]">Channel</dt>
+                <dd className="text-[#09090B]">{selectedEnquiry.channel}</dd>
+              </div>
+              <div className="flex justify-between px-3.5 py-2.5">
+                <dt className="text-[#71717A]">Status</dt>
+                <dd>
+                  <StatusPill
+                    label={selectedEnquiry.status}
+                    tone={selectedEnquiry.status === "New" ? "blue" : selectedEnquiry.status === "Responded" ? "amber" : "green"}
+                  />
+                </dd>
+              </div>
+            </dl>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[#E4E4E7] bg-white p-3.5">
               <span className="text-[#52525B]">Assigned to {selectedEnquiry.assignedTo}</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setEnquiries((prev) =>
-                    prev.map((e) => (e.id === selectedEnquiry.id ? { ...e, status: "Resolved" } : e))
-                  );
-                  setSelectedEnquiry({ ...selectedEnquiry, status: "Resolved" });
-                  showToast(`${selectedEnquiry.refId} marked Resolved`);
-                }}
-                className="rounded-[6px] bg-[#2563EB] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#1D4ED8]"
-              >
-                Mark Resolved
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setModalConfig({ type: "enquiry", mode: "edit", item: selectedEnquiry })}
+                  className="rounded-[6px] border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-[12px] font-medium text-[#09090B] hover:bg-[#FAFAFA]"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const newStatus = selectedEnquiry.status === "Resolved" ? "New" : "Resolved";
+                    await fetch("/api/admin/enquiries", {
+                      method: "PUT",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ ...selectedEnquiry, status: newStatus }),
+                    });
+                    db.updateEnquiry(selectedEnquiry.id, { status: newStatus });
+                    setEnquiries((prev) =>
+                      prev.map((e) => (e.id === selectedEnquiry.id ? { ...e, status: newStatus } : e))
+                    );
+                    setSelectedEnquiry({ ...selectedEnquiry, status: newStatus });
+                    showToast(`${selectedEnquiry.refId} marked ${newStatus}`);
+                  }}
+                  className="rounded-[6px] bg-[#2563EB] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#1D4ED8]"
+                >
+                  {selectedEnquiry.status === "Resolved" ? "Mark New" : "Mark Resolved"}
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -3502,6 +3831,36 @@ export default function DashboardShell() {
                 <dd className="font-mono text-[#09090B]">{selectedDonation.date}</dd>
               </div>
             </dl>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setModalConfig({ type: "donation", mode: "edit", item: selectedDonation })}
+                className="rounded-[6px] border border-[#E4E4E7] bg-white px-3 py-1.5 text-[12px] font-medium text-[#09090B] hover:bg-[#FAFAFA]"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const newStatus: "Verified" | "Pending Reconciliation" =
+                    selectedDonation.status === "Verified" ? "Pending Reconciliation" : "Verified";
+                  await fetch("/api/admin/donations", {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ ...selectedDonation, status: newStatus }),
+                  });
+                  db.updateDonation(selectedDonation.id, { status: newStatus });
+                  setDonations((prev) =>
+                    prev.map((d) => (d.id === selectedDonation.id ? { ...d, status: newStatus } : d))
+                  );
+                  setSelectedDonation({ ...selectedDonation, status: newStatus });
+                  showToast(`${selectedDonation.refId} marked ${newStatus}`);
+                }}
+                className="rounded-[6px] bg-[#16A34A] px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-[#15803D]"
+              >
+                {selectedDonation.status === "Verified" ? "Mark Pending" : "Verify Donation"}
+              </button>
+            </div>
           </div>
         )}
       </SlideOverDrawer>

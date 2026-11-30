@@ -23,6 +23,27 @@ export async function POST(req: Request) {
       }
     }
 
+    // Forward to Unified Dashboard API
+    const dashboardApi = process.env.NEXT_PUBLIC_DASHBOARD_API_URL || "http://localhost:3000";
+    try {
+      await fetch(`${dashboardApi}/api/admin/recruitment`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          organizationId: "org-jossyshield",
+          fullName: body.fullName || body.name || "Candidate",
+          email: body.email || "applicant@local.domain",
+          phone: body.phone || "N/A",
+          roleApplied: body.role || "General Security Operative",
+          experienceYears: body.experience ? `${body.experience} years` : "3+ years",
+          location: body.location || "Lagos, Nigeria",
+          availability: body.availability || "Immediate",
+          notes: `Applied for: ${body.role || "General Guard Pool"}. Qualifications: ${body.qualifications || "Standard"}`,
+          status: "Review",
+        }),
+      });
+    } catch (_) {}
+
     return NextResponse.json({
       success: true,
       applicantId,
