@@ -180,11 +180,16 @@ export interface BlogPost {
   organizationId: OrgId;
   refId: string;
   title: string;
+  slug?: string;
   category: string;
   author: string;
   publishedDate: string;
-  status: "Published" | "Review" | "Draft";
+  status: "Published" | "Review" | "Draft" | "Archived";
   featured: boolean;
+  excerpt?: string;
+  content?: string;
+  coverImage?: string;
+  readTime?: string;
 }
 
 export interface EventRecord {
@@ -268,7 +273,11 @@ export interface MediaAsset {
   organizationId: OrgId;
   refId: string;
   fileName: string;
-  type: "Image" | "PDF Report" | "Policy Doc";
+  title?: string;
+  description?: string;
+  placement: string;
+  type: "Image" | "Video" | "Audio" | "PDF Report" | "Policy Doc";
+  format?: string;
   url: string;
   fileSize: string;
   uploadedBy: string;
@@ -1139,10 +1148,118 @@ export const CMS_PAGES: CMSPage[] = [
 ];
 
 export const BLOG_POSTS: BlogPost[] = [
-  { id: "bl-1", organizationId: "org-sanef", refId: "SAN-ART-088", title: "Six Months After Solar Lighting: What Ajegunle Night Audits Actually Show", category: "Field Evidence", author: "Chidinma Nwosu", publishedDate: "2026-11-19", status: "Published", featured: true },
-  { id: "bl-2", organizationId: "org-sanef", refId: "SAN-ART-085", title: "How Parent Crossing Marshals Made Eight Mushin School Gates Safer", category: "School Safety", author: "Segun Adebayo", publishedDate: "2026-11-08", status: "Published", featured: false },
-  { id: "bl-3", organizationId: "org-sanef", refId: "SAN-ART-082", title: "Inside Kafanchan's Youth Mediation Bench: Cohort 3 Outcomes", category: "Youth Mediation", author: "Musa Abdullahi", publishedDate: "2026-10-27", status: "Published", featured: true },
-  { id: "bl-4", organizationId: "org-sanef", refId: "SAN-ART-090", title: "Q4 2026 Public Grant Utilization & Independent Verification Note", category: "Governance", author: "Fatima Bello", publishedDate: "2026-11-26", status: "Review", featured: false },
+  {
+    id: "bl-1",
+    organizationId: "org-sanef",
+    refId: "SAN-ART-088",
+    title: "Six Months After Solar Lighting: What Ajegunle Night Audits Actually Show",
+    slug: "six-months-after-solar-lighting",
+    category: "Field Evidence",
+    author: "Chidinma Nwosu",
+    publishedDate: "2026-11-19",
+    status: "Published",
+    featured: true,
+    excerpt: "Why assigning named street custodians mattered just as much as lithium battery sizing in keeping 142 solar poles lit through rainy season.",
+    content: "When community lighting projects fail in Lagos, the failure rarely happens in the first ninety days. It happens six months later, after the first monsoon squalls test battery enclosures and when nobody on the street owns a wrench or a maintenance phone number.\n\nBefore installing a single pole in Ajegunle and Orile Iganmu, SANEF spent six weeks walking the four school routes after 19:00 with residents, evening pharmacy owners, and headteachers. Together we selected 142 pole locations based on real pedestrian choke points rather than main-road visibility.\n\nEvery ten poles were paired with a two-person street custodian team trained to read charge-controller LEDs and log outages via SMS. Across 180 days of monitoring, uptime stayed at 99.1% and ward incident ledgers recorded a 42.8% drop in after-dark street thefts.",
+    coverImage: "/images/ajegunle-solar-dusk.jpg",
+    readTime: "5 min read",
+  },
+  {
+    id: "bl-2",
+    organizationId: "org-sanef",
+    refId: "SAN-ART-085",
+    title: "How Parent Crossing Marshals Made Eight Mushin School Gates Safer",
+    slug: "mushin-parent-crossing-marshals",
+    category: "School Safety",
+    author: "Segun Adebayo",
+    publishedDate: "2026-11-08",
+    status: "Published",
+    featured: false,
+    excerpt: "Morning and afternoon traffic calming managed directly by PTA volunteers with reflective sashes and speed tables.",
+    content: "Morning drop-off along the Mushin educational cluster used to see commercial minibuses competing with unaccompanied primary school children across unpaved drainage culverts. SANEF partnered with eight local PTAs to establish high-visibility crossing marshals and install rubberized speed tables.",
+    coverImage: "/images/lekki-community.jpg",
+    readTime: "4 min read",
+  },
+  {
+    id: "bl-3",
+    organizationId: "org-sanef",
+    refId: "SAN-ART-082",
+    title: "Inside Kafanchan's Youth Mediation Bench: Cohort 3 Outcomes",
+    slug: "kafanchan-youth-mediation-outcomes",
+    category: "Youth Mediation",
+    author: "Musa Abdullahi",
+    publishedDate: "2026-10-27",
+    status: "Published",
+    featured: true,
+    excerpt: "Seventy-four young community mediators resolved 188 disputes in six months without formal police detention.",
+    content: "Grassroots mediation works best when led by trained peers who understand neighborhood social nuances. Cohort 3 graduated 74 mediators across Southern Kaduna, handling market vendor squabbles, youth boundary tensions, and civil property disagreements with an 88% sustained reconciliation rate.",
+    coverImage: "/images/lagos-digital-hub.jpg",
+    readTime: "6 min read",
+  },
+  {
+    id: "bl-4",
+    organizationId: "org-sanef",
+    refId: "SAN-ART-090",
+    title: "Q4 2026 Public Grant Utilization & Independent Verification Note",
+    slug: "q4-2026-grant-utilization-audit",
+    category: "Governance",
+    author: "Fatima Bello",
+    publishedDate: "2026-11-26",
+    status: "Draft",
+    featured: false,
+    excerpt: "Quarterly reconciliation of municipal grant disbursements and third-party invoice auditing.",
+    content: "In line with our radical transparency policy, this draft report discloses receipt and allocation of institutional donor funding across our lighting and youth mediation clusters.",
+    coverImage: "/images/ajegunle-solar-dusk.jpg",
+    readTime: "3 min read",
+  },
+  {
+    id: "bl-j1",
+    organizationId: "org-jossyshield",
+    refId: "JS-ART-041",
+    title: "Port Facility Perimeter Defense: Waterline Vulnerability Audit 2026",
+    slug: "port-facility-perimeter-defense",
+    category: "Maritime Security",
+    author: "Capt. Tunde Bakare (Ret.)",
+    publishedDate: "2026-11-20",
+    status: "Published",
+    featured: true,
+    excerpt: "Technical lessons from physical penetration tests and thermal perimeter sweeps across Lagos port terminals.",
+    content: "When commercial ports experience cargo pilferage or shoreline compromise, standard gate controls are rarely the vulnerability. Our 2026 multi-terminal audit identified waterline blind spots and unmonitored barge transfer zones as the primary risk surfaces.\n\nBy deploying synchronized patrol boats with thermal imaging and strict wharf checkpoint rotations, terminal operators achieved a 94% reduction in shoreline intrusions.",
+    coverImage: "/images/guard-shoulder.jpg",
+    readTime: "6 min read",
+  },
+  {
+    id: "bl-j2",
+    organizationId: "org-jossyshield",
+    refId: "JS-ART-042",
+    title: "Access Control Modernization: Turnstile Biometrics vs Smart Cards",
+    slug: "access-control-modernization",
+    category: "Corporate Security",
+    author: "Tamuno Briggs",
+    publishedDate: "2026-11-15",
+    status: "Published",
+    featured: false,
+    excerpt: "Comparative field evaluation of multi-factor biometric authentication across 14 Victoria Island high-rises.",
+    content: "In high-density commercial towers, speed of pedestrian transit through turnstiles directly impacts lobby security. Our field deployment shows that dual-modality facial verification reduces tailgating incidents by 88% while maintaining sub-second throughput.",
+    coverImage: "/images/gate-checkpoint.jpg",
+    readTime: "4 min read",
+  },
+  {
+    id: "bl-j3",
+    organizationId: "org-jossyshield",
+    refId: "JS-ART-043",
+    title: "Guard Shift Handovers: The 15-Minute Protocol That Eliminates Post Lapses",
+    slug: "guard-shift-handovers-protocol",
+    category: "Operations SOP",
+    author: "Capt. Tunde Bakare (Ret.)",
+    publishedDate: "2026-11-10",
+    status: "Draft",
+    featured: false,
+    excerpt: "Why overlapping handover routines and dual-supervisor radio checks protect facilities during night shift changeover.",
+    content: "The single highest risk window for commercial facility breach occurs during shift transitions when outgoing guards leave posts before incoming relief officers have logged on. This protocol mandates a mandatory 15-minute overlap.",
+    coverImage: "/images/uhf-radios.jpg",
+    readTime: "5 min read",
+  },
 ];
 
 export const EVENTS_DATA: EventRecord[] = [
@@ -1190,14 +1307,19 @@ export const TESTIMONIALS_DATA: TestimonialRecord[] = [
 ];
 
 export const MEDIA_ASSETS: MediaAsset[] = [
-  { id: "med-s1", organizationId: "org-sanef", refId: "SAN-MED-401", fileName: "lagos-corridor.jpg", type: "Image", url: "/images/lagos-corridor.jpg", fileSize: "167 KB", uploadedBy: "Chidinma Nwosu", uploadedAt: "2026-11-18", accessScope: "Public" },
-  { id: "med-s2", organizationId: "org-sanef", refId: "SAN-MED-402", fileName: "lekki-community.jpg", type: "Image", url: "/images/lekki-community.jpg", fileSize: "191 KB", uploadedBy: "Segun Adebayo", uploadedAt: "2026-11-16", accessScope: "Public" },
-  { id: "med-s3", organizationId: "org-sanef", refId: "SAN-MED-403", fileName: "lagos-digital-hub.jpg", type: "Image", url: "/images/lagos-digital-hub.jpg", fileSize: "224 KB", uploadedBy: "Musa Abdullahi", uploadedAt: "2026-11-12", accessScope: "Public" },
-  { id: "med-s4", organizationId: "org-sanef", refId: "SAN-MED-404", fileName: "Ajegunle_Corridor_Lux_Audit_2026.pdf", type: "PDF Report", url: "#", fileSize: "3.2 MB", uploadedBy: "Fatima Bello", uploadedAt: "2026-11-10", accessScope: "Public" },
-  { id: "med-j1", organizationId: "org-jossyshield", refId: "JS-MED-201", fileName: "guard-shoulder.jpg", type: "Image", url: "/images/guard-shoulder.jpg", fileSize: "236 KB", uploadedBy: "Capt. Tunde Bakare", uploadedAt: "2026-11-19", accessScope: "Public" },
-  { id: "med-j2", organizationId: "org-jossyshield", refId: "JS-MED-202", fileName: "gate-checkpoint.jpg", type: "Image", url: "/images/gate-checkpoint.jpg", fileSize: "249 KB", uploadedBy: "Tamuno Briggs", uploadedAt: "2026-11-17", accessScope: "Public" },
-  { id: "med-j3", organizationId: "org-jossyshield", refId: "JS-MED-203", fileName: "uhf-radios.jpg", type: "Image", url: "/images/uhf-radios.jpg", fileSize: "341 KB", uploadedBy: "Ngozi Okafor", uploadedAt: "2026-11-14", accessScope: "Public" },
-  { id: "med-j4", organizationId: "org-jossyshield", refId: "JS-MED-204", fileName: "Emmanuel_Okafor_CV_2026.pdf", type: "Policy Doc", url: "#", fileSize: "1.4 MB", uploadedBy: "Evelyn Alabi", uploadedAt: "2026-11-18", accessScope: "Restricted (Org Only)" },
+  { id: "med-s1", organizationId: "org-sanef", refId: "SAN-MED-401", fileName: "lagos-corridor.jpg", title: "Ajegunle Solar Corridor at Dusk", description: "Photometric audit verification along Boundary Road corridor.", placement: "Home Hero Documentary", type: "Image", format: "jpg", url: "/images/ajegunle-solar-dusk.jpg", fileSize: "167 KB", uploadedBy: "Chidinma Nwosu", uploadedAt: "2026-11-18", accessScope: "Public" },
+  { id: "med-s2", organizationId: "org-sanef", refId: "SAN-MED-402", fileName: "lekki-community.jpg", title: "Lekki Ward Community Watch Meeting", description: "Field liaison officers consulting with residential ward leaders.", placement: "Portfolio Evidence Gallery", type: "Image", format: "jpg", url: "/images/lekki-community.jpg", fileSize: "191 KB", uploadedBy: "Segun Adebayo", uploadedAt: "2026-11-16", accessScope: "Public" },
+  { id: "med-s3", organizationId: "org-sanef", refId: "SAN-MED-403", fileName: "lagos-digital-hub.jpg", title: "Youth Tech & Peace Mediation Hub", description: "Cohort 3 students conducting open source evidence reconciliation.", placement: "About Us Story Frame", type: "Image", format: "jpg", url: "/images/lagos-digital-hub.jpg", fileSize: "224 KB", uploadedBy: "Musa Abdullahi", uploadedAt: "2026-11-12", accessScope: "Public" },
+  { id: "med-s4", organizationId: "org-sanef", refId: "SAN-MED-404", fileName: "Ajegunle_Corridor_Lux_Audit_2026.pdf", title: "Ajegunle Lux Photometric Audit Report", description: "Full verified lux readings and ward lighting impact metrics.", placement: "Portfolio Evidence Gallery", type: "PDF Report", format: "pdf", url: "#", fileSize: "3.2 MB", uploadedBy: "Fatima Bello", uploadedAt: "2026-11-10", accessScope: "Public" },
+  { id: "med-s5", organizationId: "org-sanef", refId: "SAN-MED-401", fileName: "sanef_field_documentary_2026.mp4", title: "Night Route Lighting Field Documentary", description: "Documentary footage of community-led solar corridor installation.", placement: "Documentary Video Reel", type: "Video", format: "mp4", url: "/videos/drill-sample.mp4", fileSize: "14.2 MB", uploadedBy: "Chidinma Nwosu", uploadedAt: "2026-11-20", accessScope: "Public" },
+  { id: "med-s6", organizationId: "org-sanef", refId: "SAN-MED-406", fileName: "community_voice_debrief.mp3", title: "Ward 4 Elder Interview on Night Safety", description: "Audio recording of community elder reflections on nighttime safety.", placement: "Community Audio Dispatch", type: "Audio", format: "mp3", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3", fileSize: "3.8 MB", uploadedBy: "Fatima Bello", uploadedAt: "2026-11-22", accessScope: "Public" },
+
+  { id: "med-j1", organizationId: "org-jossyshield", refId: "JS-MED-201", fileName: "hero-commercial-guard.jpg", title: "Commercial Lobby Security Deployment", description: "Access control verification and lobby security presence.", placement: "Home Hero Operations Banner", type: "Image", format: "jpg", url: "/images/hero-commercial-guard.jpg", fileSize: "236 KB", uploadedBy: "Capt. Tunde Bakare", uploadedAt: "2026-11-19", accessScope: "Public" },
+  { id: "med-j2", organizationId: "org-jossyshield", refId: "JS-MED-202", fileName: "gate-checkpoint.jpg", title: "Gatehouse Access Screening Checkpoint", description: "Perimeter gatehouse vehicle and personnel screening post.", placement: "Security Operations Grid", type: "Image", format: "jpg", url: "/images/gate-checkpoint.jpg", fileSize: "249 KB", uploadedBy: "Tamuno Briggs", uploadedAt: "2026-11-17", accessScope: "Public" },
+  { id: "med-j3", organizationId: "org-jossyshield", refId: "JS-MED-203", fileName: "uhf-radios.jpg", title: "Tactical UHF Operations Command Roster", description: "Command radio dispatch equipment and channel synchronization.", placement: "Security Operations Grid", type: "Image", format: "jpg", url: "/images/uhf-radios.jpg", fileSize: "341 KB", uploadedBy: "Ngozi Okafor", uploadedAt: "2026-11-14", accessScope: "Public" },
+  { id: "med-j4", organizationId: "org-jossyshield", refId: "JS-MED-204", fileName: "jossyshield_tactical_briefing.mp4", title: "Rapid Tactical Response & Escort Drill", description: "Training drill video showing armed escort formation and convoy protocols.", placement: "Guard Training Video Drill", type: "Video", format: "mp4", url: "/videos/drill-sample.mp4", fileSize: "18.6 MB", uploadedBy: "Capt. Tunde Bakare", uploadedAt: "2026-11-21", accessScope: "Public" },
+  { id: "med-j5", organizationId: "org-jossyshield", refId: "JS-MED-205", fileName: "dispatch_radio_traffic.mp3", title: "Lagos Port Perimeter Radio Dispatch Audio", description: "Recorded radio dispatch check-in between patrol units and operations room.", placement: "Control Room Audio Dispatch", type: "Audio", format: "mp3", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3", fileSize: "4.1 MB", uploadedBy: "Ngozi Okafor", uploadedAt: "2026-11-23", accessScope: "Public" },
+  { id: "med-j6", organizationId: "org-jossyshield", refId: "JS-MED-206", fileName: "Corporate_Vulnerability_Assessment_Template.pdf", title: "Standard Corporate Vulnerability Matrix", description: "Confidential risk evaluation rubric and facility audit checklist.", placement: "General Asset", type: "PDF Report", format: "pdf", url: "#", fileSize: "1.8 MB", uploadedBy: "Evelyn Alabi", uploadedAt: "2026-11-18", accessScope: "Restricted (Org Only)" },
 ];
 
 export const PLATFORM_USERS: PlatformUser[] = [
@@ -1235,6 +1357,7 @@ let blogPosts: BlogPost[] = [...BLOG_POSTS];
 let cmsPages: CMSPage[] = [...CMS_PAGES];
 let enquiriesData: EnquiryRecord[] = [...ENQUIRIES_DATA];
 let donationsData: DonationRecord[] = [...DONATIONS_DATA];
+let mediaAssetsData: MediaAsset[] = [...MEDIA_ASSETS];
 
 // ==============================================================================
 // IN-MEMORY API REPOSITORY (Preserves live REST API compatibility)
@@ -1584,21 +1707,34 @@ export const db = {
   },
 
   // --- Blog Articles ---
-  getBlogPosts() {
-    return blogPosts;
+  getBlogPosts(orgId?: string) {
+    if (!orgId) return blogPosts;
+    return blogPosts.filter((b) => b.organizationId === orgId);
   },
   createBlogPost(payload: Partial<BlogPost>) {
     const seq = Math.floor(100 + Math.random() * 900);
+    const org = payload.organizationId || "org-sanef";
+    const prefix = org === "org-jossyshield" ? "JS-ART-" : "SAN-ART-";
+    const title = payload.title || "Untitled Article";
+    const defaultSlug = title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "");
     const created: BlogPost = {
       id: `blog-${Date.now()}`,
-      organizationId: "org-sanef",
-      refId: payload.refId || `SAN-ART-${seq}`,
-      title: payload.title || "Untitled Field Report",
-      category: payload.category || "Field Evidence",
-      author: payload.author || "SANEF Research Desk",
+      organizationId: org,
+      refId: payload.refId || `${prefix}${seq}`,
+      title,
+      slug: payload.slug || defaultSlug,
+      category: payload.category || (org === "org-jossyshield" ? "Tactical Operations" : "Field Evidence"),
+      author: payload.author || (org === "org-jossyshield" ? "Capt. Tunde Bakare" : "SANEF Research Desk"),
       publishedDate: payload.publishedDate || new Date().toISOString().slice(0, 10),
       status: payload.status || "Published",
       featured: Boolean(payload.featured),
+      excerpt: payload.excerpt || "Brief dispatch summary and strategic overview.",
+      content: payload.content || "Full article text detailing key methodologies and verified operational outcomes.",
+      coverImage: payload.coverImage || (org === "org-jossyshield" ? "/images/guard-shoulder.jpg" : "/images/ajegunle-solar-dusk.jpg"),
+      readTime: payload.readTime || "4 min read",
     };
     blogPosts = [created, ...blogPosts];
     return created;
@@ -1694,6 +1830,59 @@ export const db = {
   deleteEnquiry(id: string) {
     const target = enquiriesData.find((e) => e.id === id);
     enquiriesData = enquiriesData.filter((e) => e.id !== id);
+    return Boolean(target);
+  },
+
+  // --- Media Library ---
+  getMediaAssets(orgId?: string, placement?: string) {
+    let result = mediaAssetsData;
+    if (orgId) {
+      result = result.filter((m) => m.organizationId === orgId);
+    }
+    if (placement) {
+      result = result.filter((m) => m.placement === placement);
+    }
+    return result;
+  },
+  createMediaAsset(payload: Partial<MediaAsset>) {
+    const seq = Math.floor(100 + Math.random() * 900);
+    const org = payload.organizationId || "org-sanef";
+    const prefix = org === "org-jossyshield" ? "JS-MED-" : "SAN-MED-";
+    const format =
+      payload.format ||
+      (payload.type === "Video" ? "mp4" : payload.type === "Audio" ? "mp3" : "jpg");
+    const created: MediaAsset = {
+      id: `med-${Date.now()}`,
+      organizationId: org,
+      refId: payload.refId || `${prefix}${seq}`,
+      fileName: payload.fileName || `media_asset_${seq}.${format}`,
+      title: payload.title || payload.fileName || "Media Asset",
+      description: payload.description || "",
+      placement: payload.placement || "General Asset",
+      type: payload.type || (format === "mp4" ? "Video" : format === "mp3" ? "Audio" : "Image"),
+      format,
+      url:
+        payload.url ||
+        (format === "mp4"
+          ? "/videos/drill-sample.mp4"
+          : format === "mp3"
+          ? "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+          : "/images/ajegunle-solar-dusk.jpg"),
+      fileSize: payload.fileSize || "1.5 MB",
+      uploadedBy: payload.uploadedBy || "Operations Desk",
+      uploadedAt: payload.uploadedAt || new Date().toISOString().slice(0, 10),
+      accessScope: payload.accessScope || "Public",
+    };
+    mediaAssetsData = [created, ...mediaAssetsData];
+    return created;
+  },
+  updateMediaAsset(id: string, updates: Partial<MediaAsset>) {
+    mediaAssetsData = mediaAssetsData.map((m) => (m.id === id ? { ...m, ...updates } : m));
+    return mediaAssetsData.find((m) => m.id === id);
+  },
+  deleteMediaAsset(id: string) {
+    const target = mediaAssetsData.find((m) => m.id === id);
+    mediaAssetsData = mediaAssetsData.filter((m) => m.id !== id);
     return Boolean(target);
   },
 };

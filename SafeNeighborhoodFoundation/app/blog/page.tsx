@@ -12,7 +12,7 @@ export default function BlogPage() {
 
   useEffect(() => {
     getLiveBlogPosts().then((live) => {
-      if (live && live.length > 0) setPosts(live);
+      if (live) setPosts(live);
     });
   }, []);
 
@@ -57,7 +57,7 @@ export default function BlogPage() {
         </div>
 
         {/* Featured Story */}
-        {featured && (
+        {featured ? (
           <article className="mt-10 grid grid-cols-1 overflow-hidden rounded-[10px] border border-[#E7E5E4] bg-white lg:grid-cols-12">
             <div className="aspect-[16/10] bg-[#E7E5E4] lg:col-span-6 lg:aspect-auto">
               <img
@@ -97,53 +97,60 @@ export default function BlogPage() {
               </div>
             </div>
           </article>
+        ) : (
+          <div className="mt-12 rounded-[10px] border border-dashed border-[#E7E5E4] p-12 text-center text-[#57534E]">
+            <p className="font-serif text-[20px] font-medium text-[#1C1917]">No Field Notes Available</p>
+            <p className="mt-1 text-[14px]">Check back shortly for new research dispatches and governance updates.</p>
+          </div>
         )}
 
         {/* Remaining Articles */}
-        <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-2">
-          {rest.map((post) => (
-            <article
-              key={post.slug}
-              className="flex flex-col overflow-hidden rounded-[10px] border border-[#E7E5E4] bg-white"
-            >
-              <div className="aspect-[16/9] overflow-hidden bg-[#E7E5E4]">
-                <img
-                  src={post.coverImage}
-                  alt={post.title}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-              <div className="flex flex-1 flex-col justify-between p-6">
-                <div>
-                  <div className="flex items-center gap-2 text-[12px] text-[#57534E]">
-                    <span className="font-semibold text-[#1B4332]">{post.category}</span>
-                    <span>·</span>
-                    <span className="font-mono">{post.publishedDate}</span>
-                    <span>·</span>
-                    <span>{post.readTime}</span>
+        {rest.length > 0 && (
+          <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-2">
+            {rest.map((post) => (
+              <article
+                key={post.slug}
+                className="flex flex-col overflow-hidden rounded-[10px] border border-[#E7E5E4] bg-white"
+              >
+                <div className="aspect-[16/9] overflow-hidden bg-[#E7E5E4]">
+                  <img
+                    src={post.coverImage}
+                    alt={post.title}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <div className="flex flex-1 flex-col justify-between p-6">
+                  <div>
+                    <div className="flex items-center gap-2 text-[12px] text-[#57534E]">
+                      <span className="font-semibold text-[#1B4332]">{post.category}</span>
+                      <span>·</span>
+                      <span className="font-mono">{post.publishedDate}</span>
+                      <span>·</span>
+                      <span>{post.readTime}</span>
+                    </div>
+                    <h3 className="mt-3 font-serif text-[23px] font-medium leading-snug text-[#1C1917]">
+                      <Link href={`/blog/${post.slug}`} className="hover:text-[#1B4332]">
+                        {post.title}
+                      </Link>
+                    </h3>
+                    <p className="mt-2.5 text-[14px] leading-relaxed text-[#57534E]">
+                      {post.excerpt}
+                    </p>
                   </div>
-                  <h3 className="mt-3 font-serif text-[23px] font-medium leading-snug text-[#1C1917]">
-                    <Link href={`/blog/${post.slug}`} className="hover:text-[#1B4332]">
-                      {post.title}
+                  <div className="mt-5 flex items-center justify-between border-t border-[#E7E5E4] pt-4 text-[13px]">
+                    <span className="text-[#57534E]">{post.author}</span>
+                    <Link
+                      href={`/blog/${post.slug}`}
+                      className="font-semibold text-[#1B4332] hover:text-[#C85A32]"
+                    >
+                      Read article →
                     </Link>
-                  </h3>
-                  <p className="mt-2.5 text-[14px] leading-relaxed text-[#57534E]">
-                    {post.excerpt}
-                  </p>
+                  </div>
                 </div>
-                <div className="mt-5 flex items-center justify-between border-t border-[#E7E5E4] pt-4 text-[13px]">
-                  <span className="text-[#57534E]">{post.author}</span>
-                  <Link
-                    href={`/blog/${post.slug}`}
-                    className="font-semibold text-[#1B4332] hover:text-[#C85A32]"
-                  >
-                    Read article →
-                  </Link>
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
+              </article>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -11,10 +11,12 @@ export async function OPTIONS() {
   return new NextResponse(null, { status: 200, headers: corsHeaders });
 }
 
-export async function GET() {
+export async function GET(req: Request) {
+  const { searchParams } = new URL(req.url);
+  const org = searchParams.get("org");
   return NextResponse.json({
     success: true,
-    posts: db.getBlogPosts(),
+    posts: db.getBlogPosts(org || undefined),
   }, { headers: corsHeaders });
 }
 

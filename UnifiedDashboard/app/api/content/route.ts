@@ -72,7 +72,19 @@ export async function GET(req: Request) {
       return NextResponse.json({ success: true, data: db.getTestimonials(org || undefined) }, { headers: corsHeaders });
     }
     if (type === "blogs" || type === "blog") {
-      return NextResponse.json({ success: true, data: db.getBlogPosts() }, { headers: corsHeaders });
+      let posts = db.getBlogPosts(org || undefined);
+      const statusFilter = searchParams.get("status");
+      if (statusFilter && statusFilter !== "all") {
+        posts = posts.filter((p) => p.status.toLowerCase() === statusFilter.toLowerCase());
+      } else if (!statusFilter) {
+        posts = posts.filter((p) => p.status === "Published");
+      }
+      return NextResponse.json({ success: true, data: posts }, { headers: corsHeaders });
+    }
+    if (type === "media" || type === "assets") {
+      const placement = searchParams.get("placement");
+      const assets = db.getMediaAssets(org || undefined, placement || undefined);
+      return NextResponse.json({ success: true, data: assets }, { headers: corsHeaders });
     }
     if (type === "pages" || type === "page") {
       return NextResponse.json({ success: true, data: db.getCMSPages(org || undefined) }, { headers: corsHeaders });

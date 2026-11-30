@@ -36,6 +36,16 @@ import {
   Edit,
   Trash2,
 } from "lucide-react";
+import {
+  DocumentBulletList20Regular,
+  Video20Regular,
+  MusicNote220Regular,
+  Image20Regular,
+  CheckmarkCircle20Regular,
+  Archive20Regular,
+  DocumentEdit20Regular,
+  Eye20Regular,
+} from "@fluentui/react-icons";
 import SlideOverDrawer from "./SlideOverDrawer";
 import EntityEditModal, { ModalConfig, EntityType } from "./EntityEditModal";
 import {
@@ -256,7 +266,7 @@ export default function DashboardShell() {
   const [cmsPages, setCmsPages] = useState<CMSPage[]>(() => db.getCMSPages());
   const [donations, setDonations] = useState<DonationRecord[]>(() => db.getDonations());
   const [enquiries, setEnquiries] = useState<EnquiryRecord[]>(() => db.getEnquiries());
-  const [mediaAssets, setMediaAssets] = useState<MediaAsset[]>(MEDIA_ASSETS);
+  const [mediaAssets, setMediaAssets] = useState<MediaAsset[]>(() => db.getMediaAssets());
   const [platformUsers, setPlatformUsers] = useState<PlatformUser[]>(PLATFORM_USERS);
   const [modalConfig, setModalConfig] = useState<ModalConfig | null>(null);
   const [activities, setActivities] = useState(ACTIVITY_LOGS);
@@ -462,21 +472,30 @@ export default function DashboardShell() {
           showToast(`Updated enquiry ${formData.refId}`);
         }
       } else if (type === "media") {
-        const seq = Math.floor(100 + Math.random() * 900);
-        const newAsset: MediaAsset = {
-          id: `med-${Date.now()}`,
-          organizationId: activeOrgId,
-          refId: `MED-${seq}`,
-          fileName: formData.fileName || "new-asset.png",
-          fileSize: formData.fileSize || "1.2 MB",
-          type: formData.type || "Image",
-          url: formData.url || "https://images.unsplash.com/photo-1541872703-74c5e44368f9?auto=format&fit=crop&w=1200&q=80",
-          uploadedBy: activePersona === "super_admin" ? "Inimfon Udoh" : "Content Team",
-          uploadedAt: new Date().toISOString().slice(0, 10),
-          accessScope: formData.accessScope || "Public",
+        const payload = {
+          ...formData,
+          organizationId: formData.organizationId || activeOrgId,
         };
-        setMediaAssets((prev) => [newAsset, ...prev]);
-        showToast(`Uploaded asset ${newAsset.fileName}`);
+        if (mode === "create") {
+          const res = await fetch("/api/admin/media", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const json = await res.json();
+          const item = json.asset || db.createMediaAsset(payload);
+          setMediaAssets((prev) => [item, ...prev]);
+          showToast(`Uploaded asset ${item.title || item.fileName}`);
+        } else {
+          await fetch("/api/admin/media", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          db.updateMediaAsset(payload.id, payload);
+          setMediaAssets((prev) => prev.map((m) => (m.id === payload.id ? { ...m, ...payload } : m)));
+          showToast(`Updated asset ${payload.title || payload.fileName}`);
+        }
       } else if (type === "user") {
         if (mode === "create") {
           const newUser: PlatformUser = {
@@ -565,6 +584,8 @@ export default function DashboardShell() {
         if (selectedEnquiry?.id === id) setSelectedEnquiry(null);
         showToast("Enquiry removed");
       } else if (type === "media") {
+        await fetch(`/api/admin/media?id=${id}`, { method: "DELETE" });
+        db.deleteMediaAsset(id);
         setMediaAssets((prev) => prev.filter((m) => m.id !== id));
         showToast("Media asset deleted");
       } else if (type === "user") {
@@ -612,6 +633,28 @@ export default function DashboardShell() {
   const [selectedEnquiry, setSelectedEnquiry] = useState<EnquiryRecord | null>(null);
   const [selectedDonation, setSelectedDonation] = useState<DonationRecord | null>(null);
   const [genericSearch, setGenericSearch] = useState("");
+  const [pagesSubTab, setPagesSubTab] = useState<"blog" | "routes">("blog");
+  const [blogStatusFilter, setBlogStatusFilter] = useState<"All" | "Published" | "Draft" | "Archived" | "Review">("All");
+  const [blogSearch, setBlogSearch] = useState("");
+  const [mediaTypeFilter, setMediaTypeFilter] = useState<"All" | "Image" | "Video" | "Audio" | "PDF Report">("All");
+  const [mediaPlacementFilter, setMediaPlacementFilter] = useState("All");
+
+  const handleQuickStatusChange = async (postId: string, newStatus: "Published" | "Draft" | "Archived" | "Review") => {
+    try {
+      await fetch("/api/admin/blogs", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: postId, status: newStatus }),
+      });
+      db.updateBlogPost(postId, { status: newStatus });
+      setBlogPosts((prev) =>
+        prev.map((b) => (b.id === postId ? { ...b, status: newStatus } : b))
+      );
+      showToast(`Article status updated to ${newStatus}`);
+    } catch (err: any) {
+      showToast(`Failed to update status: ${err.message}`);
+    }
+  };
 
   const activeOrg = ORGANIZATIONS.find((o) => o.id === activeOrgId) || ORGANIZATIONS[0];
   const orgAccentBar = activeOrgId === "org-sanef" ? "bg-[#1B4332]" : "bg-[#0F172A]";
@@ -689,6 +732,7 @@ export default function DashboardShell() {
     return [
       { id: "overview", label: "Overview", icon: LayoutDashboard },
       { id: "pages", label: "Pages / CMS", icon: FileText },
+      { id: "blog", label: "Blog & Briefings", icon: Newspaper },
       { id: "services", label: "Services", icon: ShieldCheck },
       {
         id: "marketplace",
@@ -1063,6 +1107,7 @@ export default function DashboardShell() {
   const orgActivities = activities.filter((a) => a.organizationId === activeOrgId);
   const orgEnquiries = enquiries.filter((e) => e.organizationId === activeOrgId);
   const orgPages = cmsPages.filter((p) => p.organizationId === activeOrgId);
+  const orgBlogPosts = blogPosts.filter((b) => b.organizationId === activeOrgId);
   const orgMedia = mediaAssets.filter((m) => m.organizationId === activeOrgId);
   const orgVacancies = vacancies.filter((v) => v.organizationId === activeOrgId);
 
@@ -2290,132 +2335,505 @@ export default function DashboardShell() {
 
             {activeModule === "pages" && (
               <div className="space-y-4">
-                <div>
-                  <p className="font-mono text-[12px] text-[#71717A]">
-                    Shared CMS Foundation · {activeOrg.shortName}
-                  </p>
-                  <h1 className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-[#09090B]">
-                    Pages & Content Lifecycle
-                  </h1>
-                </div>
-                <div className="overflow-hidden rounded-[6px] border border-[#E4E4E7] bg-white">
-                  <div className="overflow-x-auto" data-bleed>
-                    <table className="w-full border-collapse text-left">
-                      <thead>
-                        <tr className="border-b border-[#E4E4E7] bg-[#FAFAFA] text-[12px] font-medium text-[#71717A]">
-                          <th className="px-4 py-2.5">Route</th>
-                          <th className="px-4 py-2.5">Page Title</th>
-                          <th className="px-4 py-2.5">Template</th>
-                          <th className="px-4 py-2.5">Status</th>
-                          <th className="px-4 py-2.5">Updated By</th>
-                          <th className="px-4 py-2.5 text-right">Last Updated</th>
-                          <th className="px-4 py-2.5 text-right">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#E4E4E7] text-[13px]">
-                        {orgPages.map((pg) => (
-                          <tr key={pg.id} className="hover:bg-[#FAFAFA]">
-                            <td className="px-4 py-3 font-mono text-[12px] text-[#2563EB]">{pg.slug}</td>
-                            <td className="px-4 py-3 font-medium text-[#09090B]">{pg.title}</td>
-                            <td className="px-4 py-3 text-[#52525B]">{pg.template}</td>
-                            <td className="px-4 py-3">
-                              <StatusPill
-                                label={pg.status}
-                                tone={pg.status === "Published" ? "green" : "amber"}
-                              />
-                            </td>
-                            <td className="px-4 py-3 text-[#52525B]">{pg.updatedBy}</td>
-                            <td className="px-4 py-3 text-right font-mono text-[12px] text-[#71717A]">
-                              {pg.lastUpdated}
-                            </td>
-                            <td className="px-4 py-3 text-right whitespace-nowrap">
-                              <button
-                                type="button"
-                                onClick={() => setModalConfig({ type: "page", mode: "edit", item: pg })}
-                                className="rounded-[4px] border border-[#E4E4E7] bg-white p-1.5 text-[#52525B] hover:border-[#2563EB] hover:text-[#2563EB]"
-                                title="Edit Page Metadata"
-                              >
-                                <Edit className="h-3.5 w-3.5" />
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                  <div>
+                    <p className="font-mono text-[12px] text-[#71717A]">
+                      Shared CMS Foundation · {activeOrg.shortName}
+                    </p>
+                    <h1 className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-[#09090B]">
+                      Pages & Editorial CMS Lifecycle
+                    </h1>
+                  </div>
+
+                  {/* Fluent UI Sub-Tabs */}
+                  <div className="inline-flex rounded-[6px] border border-[#E4E4E7] bg-[#F4F4F5] p-0.5 text-[12px]">
+                    <button
+                      type="button"
+                      onClick={() => setPagesSubTab("blog")}
+                      className={`inline-flex items-center gap-1.5 rounded-[4px] px-3 py-1.5 font-medium transition-colors ${
+                        pagesSubTab === "blog"
+                          ? "bg-white text-[#09090B] shadow-sm font-semibold"
+                          : "text-[#71717A] hover:text-[#09090B]"
+                      }`}
+                    >
+                      <Newspaper className="h-3.5 w-3.5 text-[#2563EB]" /> Blog & Editorial CMS
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPagesSubTab("routes")}
+                      className={`inline-flex items-center gap-1.5 rounded-[4px] px-3 py-1.5 font-medium transition-colors ${
+                        pagesSubTab === "routes"
+                          ? "bg-white text-[#09090B] shadow-sm font-semibold"
+                          : "text-[#71717A] hover:text-[#09090B]"
+                      }`}
+                    >
+                      <FileText className="h-3.5 w-3.5 text-[#71717A]" /> Page Routes & Metadata
+                    </button>
                   </div>
                 </div>
+
+                {pagesSubTab === "blog" && (
+                  <div className="space-y-4">
+                    {/* Header & Stats Cards */}
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      <div className="rounded-[6px] border border-[#E4E4E7] bg-white p-3.5">
+                        <p className="text-[11px] font-medium uppercase tracking-wider text-[#71717A]">Total Articles</p>
+                        <p className="mt-1 text-[22px] font-semibold tracking-tight text-[#09090B]">{orgBlogPosts.length}</p>
+                      </div>
+                      <div className="rounded-[6px] border border-green-200 bg-green-50/50 p-3.5">
+                        <p className="text-[11px] font-medium uppercase tracking-wider text-green-800">Published (Live on Website)</p>
+                        <p className="mt-1 text-[22px] font-semibold tracking-tight text-green-900">
+                          {orgBlogPosts.filter((p) => p.status === "Published").length}
+                        </p>
+                      </div>
+                      <div className="rounded-[6px] border border-amber-200 bg-amber-50/50 p-3.5">
+                        <p className="text-[11px] font-medium uppercase tracking-wider text-amber-800">Drafts (Hidden)</p>
+                        <p className="mt-1 text-[22px] font-semibold tracking-tight text-amber-900">
+                          {orgBlogPosts.filter((p) => p.status === "Draft").length}
+                        </p>
+                      </div>
+                      <div className="rounded-[6px] border border-slate-200 bg-slate-50 p-3.5">
+                        <p className="text-[11px] font-medium uppercase tracking-wider text-slate-700">Archived (Stored)</p>
+                        <p className="mt-1 text-[22px] font-semibold tracking-tight text-slate-800">
+                          {orgBlogPosts.filter((p) => p.status === "Archived").length}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Toolbar: Search, Status Filters & Action Button */}
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-[6px] border border-[#E4E4E7] bg-white p-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {(["All", "Published", "Draft", "Archived", "Review"] as const).map((st) => (
+                          <button
+                            key={st}
+                            type="button"
+                            onClick={() => setBlogStatusFilter(st)}
+                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium transition-colors ${
+                              blogStatusFilter === st
+                                ? "bg-[#09090B] text-white"
+                                : "bg-[#F4F4F5] text-[#52525B] hover:bg-[#E4E4E7]"
+                            }`}
+                          >
+                            <span>{st}</span>
+                            <span className="text-[10px] opacity-75">
+                              ({st === "All"
+                                ? orgBlogPosts.length
+                                : orgBlogPosts.filter((p) => p.status === st).length})
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <div className="relative">
+                          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#71717A]" />
+                          <input
+                            type="text"
+                            value={blogSearch}
+                            onChange={(e) => setBlogSearch(e.target.value)}
+                            placeholder="Search articles..."
+                            className="w-48 sm:w-56 rounded-[4px] border border-[#E4E4E7] bg-white pl-8 pr-3 py-1.5 text-[12px] text-[#09090B] focus:border-[#2563EB] focus:outline-none"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setModalConfig({ type: "blog", mode: "create", defaultOrgId: activeOrgId })}
+                          className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#09090B] px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-[#27272A] whitespace-nowrap"
+                        >
+                          <Plus className="h-3.5 w-3.5" /> Post New Article
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Articles Table with Instant Quick Status Toggles */}
+                    <div className="overflow-hidden rounded-[6px] border border-[#E4E4E7] bg-white">
+                      <div className="overflow-x-auto" data-bleed>
+                        <table className="w-full border-collapse text-left">
+                          <thead>
+                            <tr className="border-b border-[#E4E4E7] bg-[#FAFAFA] text-[12px] font-medium text-[#71717A]">
+                              <th className="px-4 py-2.5">Article & Lead</th>
+                              <th className="px-4 py-2.5">Category</th>
+                              <th className="px-4 py-2.5">Author</th>
+                              <th className="px-4 py-2.5">Status</th>
+                              <th className="px-4 py-2.5">Date</th>
+                              <th className="px-4 py-2.5 text-right">Quick Lifecycle & Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#E4E4E7] text-[13px]">
+                            {orgBlogPosts
+                              .filter((post) => {
+                                if (blogStatusFilter !== "All" && post.status !== blogStatusFilter) return false;
+                                if (blogSearch.trim()) {
+                                  const q = blogSearch.toLowerCase();
+                                  const matchTitle = post.title?.toLowerCase().includes(q);
+                                  const matchAuthor = post.author?.toLowerCase().includes(q);
+                                  const matchCategory = post.category?.toLowerCase().includes(q);
+                                  const matchExcerpt = post.excerpt?.toLowerCase().includes(q);
+                                  const matchRef = post.refId?.toLowerCase().includes(q);
+                                  if (!matchTitle && !matchAuthor && !matchCategory && !matchExcerpt && !matchRef) return false;
+                                }
+                                return true;
+                              })
+                              .map((post) => (
+                                <tr key={post.id} className="hover:bg-[#FAFAFA]">
+                                  <td className="px-4 py-3 max-w-[320px]">
+                                    <div className="flex items-start gap-2.5">
+                                      {post.coverImage && (
+                                        <div className="h-10 w-14 shrink-0 overflow-hidden rounded border border-[#E4E4E7] bg-[#F4F4F5]">
+                                          <img src={post.coverImage} alt={post.title} className="h-full w-full object-cover" />
+                                        </div>
+                                      )}
+                                      <div>
+                                        <p className="font-semibold text-[#09090B] leading-tight line-clamp-1">{post.title}</p>
+                                        <p className="font-mono text-[11px] text-[#2563EB] mt-0.5">/blog/{post.slug || post.refId?.toLowerCase()}</p>
+                                        {post.excerpt && (
+                                          <p className="text-[12px] text-[#71717A] mt-1 line-clamp-1">{post.excerpt}</p>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </td>
+                                  <td className="px-4 py-3 text-[#52525B]">
+                                    <span className="rounded bg-[#F4F4F5] px-2 py-0.5 text-[11px] font-medium">
+                                      {post.category}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-3 text-[#52525B]">
+                                    <p className="font-medium text-[#09090B] text-[12px]">{post.author}</p>
+                                    <p className="text-[11px] text-[#71717A]">{post.readTime || "4 min read"}</p>
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    <span
+                                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                        post.status === "Published"
+                                          ? "bg-green-100 text-green-800"
+                                          : post.status === "Draft"
+                                          ? "bg-amber-100 text-amber-800"
+                                          : post.status === "Archived"
+                                          ? "bg-slate-100 text-slate-700"
+                                          : "bg-purple-100 text-purple-800"
+                                      }`}
+                                    >
+                                      <span
+                                        className={`h-1.5 w-1.5 rounded-full ${
+                                          post.status === "Published"
+                                            ? "bg-green-600"
+                                            : post.status === "Draft"
+                                            ? "bg-amber-600"
+                                            : post.status === "Archived"
+                                            ? "bg-slate-500"
+                                            : "bg-purple-600"
+                                        }`}
+                                      />
+                                      {post.status}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-3 font-mono text-[12px] text-[#71717A] whitespace-nowrap">
+                                    {post.publishedDate}
+                                  </td>
+                                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                                    <div className="inline-flex items-center gap-1.5">
+                                      {/* 1-click status transitions */}
+                                      {post.status !== "Published" && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleQuickStatusChange(post.id, "Published")}
+                                          className="inline-flex items-center gap-1 rounded-[4px] border border-green-300 bg-green-50 px-2 py-1 text-[11px] font-medium text-green-800 hover:bg-green-100"
+                                          title="Publish to Website"
+                                        >
+                                          <CheckmarkCircle20Regular className="h-3 w-3" /> Publish
+                                        </button>
+                                      )}
+                                      {post.status !== "Draft" && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleQuickStatusChange(post.id, "Draft")}
+                                          className="inline-flex items-center gap-1 rounded-[4px] border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-800 hover:bg-amber-100"
+                                          title="Move to Draft"
+                                        >
+                                          <DocumentEdit20Regular className="h-3 w-3" /> Make Draft
+                                        </button>
+                                      )}
+                                      {post.status !== "Archived" && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleQuickStatusChange(post.id, "Archived")}
+                                          className="inline-flex items-center gap-1 rounded-[4px] border border-slate-300 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                                          title="Move to Archive"
+                                        >
+                                          <Archive20Regular className="h-3 w-3" /> Archive
+                                        </button>
+                                      )}
+
+                                      <button
+                                        type="button"
+                                        onClick={() => setModalConfig({ type: "blog", mode: "edit", item: post })}
+                                        className="rounded-[4px] border border-[#E4E4E7] bg-white p-1 text-[#52525B] hover:border-[#2563EB] hover:text-[#2563EB]"
+                                        title="Full Edit"
+                                      >
+                                        <Edit className="h-3.5 w-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteEntity("blog", post.id, post.title)}
+                                        className="rounded-[4px] border border-[#E4E4E7] bg-white p-1 text-[#52525B] hover:border-red-600 hover:text-red-600"
+                                        title="Delete Article"
+                                      >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {pagesSubTab === "routes" && (
+                  <div className="overflow-hidden rounded-[6px] border border-[#E4E4E7] bg-white">
+                    <div className="overflow-x-auto" data-bleed>
+                      <table className="w-full border-collapse text-left">
+                        <thead>
+                          <tr className="border-b border-[#E4E4E7] bg-[#FAFAFA] text-[12px] font-medium text-[#71717A]">
+                            <th className="px-4 py-2.5">Route</th>
+                            <th className="px-4 py-2.5">Page Title</th>
+                            <th className="px-4 py-2.5">Template</th>
+                            <th className="px-4 py-2.5">Status</th>
+                            <th className="px-4 py-2.5">Updated By</th>
+                            <th className="px-4 py-2.5 text-right">Last Updated</th>
+                            <th className="px-4 py-2.5 text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#E4E4E7] text-[13px]">
+                          {orgPages.map((pg) => (
+                            <tr key={pg.id} className="hover:bg-[#FAFAFA]">
+                              <td className="px-4 py-3 font-mono text-[12px] text-[#2563EB]">{pg.slug}</td>
+                              <td className="px-4 py-3 font-medium text-[#09090B]">{pg.title}</td>
+                              <td className="px-4 py-3 text-[#52525B]">{pg.template}</td>
+                              <td className="px-4 py-3">
+                                <StatusPill
+                                  label={pg.status}
+                                  tone={pg.status === "Published" ? "green" : "amber"}
+                                />
+                              </td>
+                              <td className="px-4 py-3 text-[#52525B]">{pg.updatedBy}</td>
+                              <td className="px-4 py-3 text-right font-mono text-[12px] text-[#71717A]">
+                                {pg.lastUpdated}
+                              </td>
+                              <td className="px-4 py-3 text-right whitespace-nowrap">
+                                <button
+                                  type="button"
+                                  onClick={() => setModalConfig({ type: "page", mode: "edit", item: pg })}
+                                  className="rounded-[4px] border border-[#E4E4E7] bg-white p-1.5 text-[#52525B] hover:border-[#2563EB] hover:text-[#2563EB]"
+                                  title="Edit Page Metadata"
+                                >
+                                  <Edit className="h-3.5 w-3.5" />
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
-            {activeModule === "blog" && activeOrgId === "org-sanef" && (
+            {activeModule === "blog" && (
               <div className="space-y-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                   <div>
-                    <p className="font-mono text-[12px] text-[#71717A]">SANEF Editorial Dispatches</p>
+                    <p className="font-mono text-[12px] text-[#71717A]">{activeOrg.shortName} Editorial Dispatches</p>
                     <h1 className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-[#09090B]">
                       Blog & Announcements
                     </h1>
                   </div>
                   <button
                     type="button"
-                    onClick={() => setModalConfig({ type: "blog", mode: "create" })}
+                    onClick={() => setModalConfig({ type: "blog", mode: "create", defaultOrgId: activeOrgId })}
                     className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#09090B] px-3.5 py-2 text-[13px] font-medium text-white hover:bg-[#27272A]"
                   >
                     <Plus className="h-3.5 w-3.5" /> Post New Article
                   </button>
                 </div>
+
+                {/* Status Pills Toolbar */}
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-[6px] border border-[#E4E4E7] bg-white p-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(["All", "Published", "Draft", "Archived", "Review"] as const).map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setBlogStatusFilter(st)}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium transition-colors ${
+                          blogStatusFilter === st
+                            ? "bg-[#09090B] text-white"
+                            : "bg-[#F4F4F5] text-[#52525B] hover:bg-[#E4E4E7]"
+                        }`}
+                      >
+                        <span>{st}</span>
+                        <span className="text-[10px] opacity-75">
+                          ({st === "All"
+                            ? orgBlogPosts.length
+                            : orgBlogPosts.filter((p) => p.status === st).length})
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="relative">
+                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#71717A]" />
+                    <input
+                      type="text"
+                      value={blogSearch}
+                      onChange={(e) => setBlogSearch(e.target.value)}
+                      placeholder="Search articles..."
+                      className="w-48 sm:w-56 rounded-[4px] border border-[#E4E4E7] bg-white pl-8 pr-3 py-1.5 text-[12px] text-[#09090B] focus:border-[#2563EB] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
                 <div className="overflow-hidden rounded-[6px] border border-[#E4E4E7] bg-white">
                   <div className="overflow-x-auto" data-bleed>
                     <table className="w-full border-collapse text-left">
                       <thead>
                         <tr className="border-b border-[#E4E4E7] bg-[#FAFAFA] text-[12px] font-medium text-[#71717A]">
-                          <th className="px-4 py-2.5">Ref ID</th>
-                          <th className="px-4 py-2.5">Article Title</th>
+                          <th className="px-4 py-2.5">Article & Lead</th>
                           <th className="px-4 py-2.5">Category</th>
                           <th className="px-4 py-2.5">Author</th>
                           <th className="px-4 py-2.5">Status</th>
                           <th className="px-4 py-2.5">Date</th>
-                          <th className="px-4 py-2.5 text-right">Actions</th>
+                          <th className="px-4 py-2.5 text-right">Quick Lifecycle & Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#E4E4E7] text-[13px]">
-                        {blogPosts.map((post) => (
-                          <tr key={post.id} className="hover:bg-[#FAFAFA]">
-                            <td className="px-4 py-3 font-mono text-[12px] text-[#52525B]">{post.refId}</td>
-                            <td className="px-4 py-3 font-medium text-[#09090B]">{post.title}</td>
-                            <td className="px-4 py-3 text-[#52525B]">{post.category}</td>
-                            <td className="px-4 py-3 text-[#52525B]">{post.author}</td>
-                            <td className="px-4 py-3">
-                              <StatusPill
-                                label={post.status}
-                                tone={post.status === "Published" ? "green" : "amber"}
-                              />
-                            </td>
-                            <td className="px-4 py-3 font-mono text-[12px] text-[#71717A]">
-                              {post.publishedDate}
-                            </td>
-                            <td className="px-4 py-3 text-right whitespace-nowrap">
-                              <div className="inline-flex items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() => setModalConfig({ type: "blog", mode: "edit", item: post })}
-                                  className="rounded-[4px] border border-[#E4E4E7] bg-white p-1.5 text-[#52525B] hover:border-[#2563EB] hover:text-[#2563EB]"
-                                  title="Edit Article"
+                        {orgBlogPosts
+                          .filter((post) => {
+                            if (blogStatusFilter !== "All" && post.status !== blogStatusFilter) return false;
+                            if (blogSearch.trim()) {
+                              const q = blogSearch.toLowerCase();
+                              const matchTitle = post.title?.toLowerCase().includes(q);
+                              const matchAuthor = post.author?.toLowerCase().includes(q);
+                              const matchCategory = post.category?.toLowerCase().includes(q);
+                              const matchExcerpt = post.excerpt?.toLowerCase().includes(q);
+                              const matchRef = post.refId?.toLowerCase().includes(q);
+                              if (!matchTitle && !matchAuthor && !matchCategory && !matchExcerpt && !matchRef) return false;
+                            }
+                            return true;
+                          })
+                          .map((post) => (
+                            <tr key={post.id} className="hover:bg-[#FAFAFA]">
+                              <td className="px-4 py-3 max-w-[320px]">
+                                <div className="flex items-start gap-2.5">
+                                  {post.coverImage && (
+                                    <div className="h-10 w-14 shrink-0 overflow-hidden rounded border border-[#E4E4E7] bg-[#F4F4F5]">
+                                      <img src={post.coverImage} alt={post.title} className="h-full w-full object-cover" />
+                                    </div>
+                                  )}
+                                  <div>
+                                    <p className="font-semibold text-[#09090B] leading-tight line-clamp-1">{post.title}</p>
+                                    <p className="font-mono text-[11px] text-[#2563EB] mt-0.5">/blog/{post.slug || post.refId?.toLowerCase()}</p>
+                                    {post.excerpt && (
+                                      <p className="text-[12px] text-[#71717A] mt-1 line-clamp-1">{post.excerpt}</p>
+                                    )}
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="px-4 py-3 text-[#52525B]">
+                                <span className="rounded bg-[#F4F4F5] px-2 py-0.5 text-[11px] font-medium">
+                                  {post.category}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 text-[#52525B]">
+                                <p className="font-medium text-[#09090B] text-[12px]">{post.author}</p>
+                                <p className="text-[11px] text-[#71717A]">{post.readTime || "4 min read"}</p>
+                              </td>
+                              <td className="px-4 py-3">
+                                <span
+                                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                    post.status === "Published"
+                                      ? "bg-green-100 text-green-800"
+                                      : post.status === "Draft"
+                                      ? "bg-amber-100 text-amber-800"
+                                      : post.status === "Archived"
+                                      ? "bg-slate-100 text-slate-700"
+                                      : "bg-purple-100 text-purple-800"
+                                  }`}
                                 >
-                                  <Edit className="h-3.5 w-3.5" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteEntity("blog", post.id, post.title)}
-                                  className="rounded-[4px] border border-[#E4E4E7] bg-white p-1.5 text-[#52525B] hover:border-red-600 hover:text-red-600"
-                                  title="Delete Article"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
+                                  <span
+                                    className={`h-1.5 w-1.5 rounded-full ${
+                                      post.status === "Published"
+                                        ? "bg-green-600"
+                                        : post.status === "Draft"
+                                        ? "bg-amber-600"
+                                        : post.status === "Archived"
+                                        ? "bg-slate-500"
+                                        : "bg-purple-600"
+                                    }`}
+                                  />
+                                  {post.status}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 font-mono text-[12px] text-[#71717A] whitespace-nowrap">
+                                {post.publishedDate}
+                              </td>
+                              <td className="px-4 py-3 text-right whitespace-nowrap">
+                                <div className="inline-flex items-center gap-1.5">
+                                  {/* 1-click status transitions */}
+                                  {post.status !== "Published" && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleQuickStatusChange(post.id, "Published")}
+                                      className="inline-flex items-center gap-1 rounded-[4px] border border-green-300 bg-green-50 px-2 py-1 text-[11px] font-medium text-green-800 hover:bg-green-100"
+                                      title="Publish to Website"
+                                    >
+                                      <CheckmarkCircle20Regular className="h-3 w-3" /> Publish
+                                    </button>
+                                  )}
+                                  {post.status !== "Draft" && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleQuickStatusChange(post.id, "Draft")}
+                                      className="inline-flex items-center gap-1 rounded-[4px] border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-800 hover:bg-amber-100"
+                                      title="Move to Draft"
+                                    >
+                                      <DocumentEdit20Regular className="h-3 w-3" /> Make Draft
+                                    </button>
+                                  )}
+                                  {post.status !== "Archived" && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleQuickStatusChange(post.id, "Archived")}
+                                      className="inline-flex items-center gap-1 rounded-[4px] border border-slate-300 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                                      title="Move to Archive"
+                                    >
+                                      <Archive20Regular className="h-3 w-3" /> Archive
+                                    </button>
+                                  )}
+
+                                  <button
+                                    type="button"
+                                    onClick={() => setModalConfig({ type: "blog", mode: "edit", item: post })}
+                                    className="rounded-[4px] border border-[#E4E4E7] bg-white p-1 text-[#52525B] hover:border-[#2563EB] hover:text-[#2563EB]"
+                                    title="Full Edit"
+                                  >
+                                    <Edit className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteEntity("blog", post.id, post.title)}
+                                    className="rounded-[4px] border border-[#E4E4E7] bg-white p-1 text-[#52525B] hover:border-red-600 hover:text-red-600"
+                                    title="Delete Article"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
                       </tbody>
                     </table>
                   </div>
@@ -2963,57 +3381,185 @@ export default function DashboardShell() {
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                   <div>
                     <p className="font-mono text-[12px] text-[#71717A]">
-                      Organisation-Scoped Storage · {activeOrg.id}
+                      Organisation-Scoped Storage & Placement · {activeOrg.id}
                     </p>
                     <h1 className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-[#09090B]">
-                      Media Library
+                      Media Library & Asset Placements
                     </h1>
                   </div>
                   <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      value={genericSearch}
-                      onChange={(e) => setGenericSearch(e.target.value)}
-                      placeholder="Filter files..."
-                      className="rounded-[6px] border border-[#E4E4E7] bg-white px-3 py-1.5 text-[12px] text-[#09090B]"
-                    />
                     <button
                       type="button"
-                      onClick={() => setModalConfig({ type: "media", mode: "create" })}
+                      onClick={() => setModalConfig({ type: "media", mode: "create", defaultOrgId: activeOrgId })}
                       className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#09090B] px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-[#27272A]"
                     >
                       <Plus className="h-3.5 w-3.5" /> Upload Asset
                     </button>
                   </div>
                 </div>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+
+                {/* Filters Bar: Media Types & Placements */}
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-[6px] border border-[#E4E4E7] bg-white p-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {[
+                      { id: "All", label: "All Media", icon: null },
+                      { id: "Image", label: "Pictures", icon: Image20Regular },
+                      { id: "Video", label: "Videos", icon: Video20Regular },
+                      { id: "Audio", label: "Audio Dispatches", icon: MusicNote220Regular },
+                      { id: "PDF Report", label: "Documents", icon: DocumentBulletList20Regular },
+                    ].map((item) => {
+                      const Icon = item.icon;
+                      const count =
+                        item.id === "All"
+                          ? orgMedia.length
+                          : orgMedia.filter((m) => m.type === item.id).length;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setMediaTypeFilter(item.id as any)}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium transition-colors ${
+                            mediaTypeFilter === item.id
+                              ? "bg-[#09090B] text-white"
+                              : "bg-[#F4F4F5] text-[#52525B] hover:bg-[#E4E4E7]"
+                          }`}
+                        >
+                          {Icon && <Icon className="h-3.5 w-3.5" />}
+                          <span>{item.label}</span>
+                          <span className="text-[10px] opacity-75">({count})</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {/* Placement Filter */}
+                    <select
+                      value={mediaPlacementFilter}
+                      onChange={(e) => setMediaPlacementFilter(e.target.value)}
+                      className="rounded-[4px] border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-[12px] text-[#09090B] focus:border-[#2563EB] focus:outline-none"
+                    >
+                      <option value="All">All Placements</option>
+                      {activeOrgId === "org-sanef" ? (
+                        <>
+                          <option value="Home Hero Documentary">Home Hero Documentary</option>
+                          <option value="Portfolio Evidence Gallery">Portfolio Evidence Gallery</option>
+                          <option value="Documentary Video Reel">Documentary Video Reel</option>
+                          <option value="Community Audio Dispatch">Community Audio Dispatch</option>
+                          <option value="General Asset">General Asset</option>
+                        </>
+                      ) : (
+                        <>
+                          <option value="Home Hero Operations Banner">Home Hero Operations Banner</option>
+                          <option value="Security Operations Grid">Security Operations Grid</option>
+                          <option value="Guard Training Video Drill">Guard Training Video Drill</option>
+                          <option value="Control Room Audio Dispatch">Control Room Audio Dispatch</option>
+                          <option value="General Asset">General Asset</option>
+                        </>
+                      )}
+                    </select>
+
+                    <div className="relative">
+                      <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#71717A]" />
+                      <input
+                        type="text"
+                        value={genericSearch}
+                        onChange={(e) => setGenericSearch(e.target.value)}
+                        placeholder="Filter files..."
+                        className="w-40 sm:w-48 rounded-[4px] border border-[#E4E4E7] bg-white pl-8 pr-3 py-1.5 text-[12px] text-[#09090B] focus:border-[#2563EB] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Media Cards Grid */}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {orgMedia
-                    .filter((m) =>
-                      genericSearch ? m.fileName.toLowerCase().includes(genericSearch.toLowerCase()) : true
-                    )
+                    .filter((m) => {
+                      if (mediaTypeFilter !== "All" && m.type !== mediaTypeFilter) return false;
+                      if (mediaPlacementFilter !== "All" && m.placement !== mediaPlacementFilter) return false;
+                      if (genericSearch.trim()) {
+                        const q = genericSearch.toLowerCase();
+                        const matchName = m.fileName?.toLowerCase().includes(q);
+                        const matchTitle = m.title?.toLowerCase().includes(q);
+                        const matchPlacement = m.placement?.toLowerCase().includes(q);
+                        if (!matchName && !matchTitle && !matchPlacement) return false;
+                      }
+                      return true;
+                    })
                     .map((m) => (
-                      <div key={m.id} className="group relative overflow-hidden rounded-[6px] border border-[#E4E4E7] bg-white">
-                        <div className="flex h-32 items-center justify-center overflow-hidden border-b border-[#E4E4E7] bg-[#F4F4F5]">
+                      <div key={m.id} className="group relative flex flex-col justify-between overflow-hidden rounded-[8px] border border-[#E4E4E7] bg-white shadow-sm hover:border-[#2563EB]/40 transition-colors">
+                        {/* Media Player / Preview Container */}
+                        <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-[#E4E4E7] bg-[#18181B] flex items-center justify-center">
                           {m.type === "Image" ? (
-                            <img src={m.url} alt={m.fileName} className="h-full w-full object-cover" />
+                            <img src={m.url} alt={m.title || m.fileName} className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                          ) : m.type === "Video" ? (
+                            <video
+                              controls
+                              playsInline
+                              preload="metadata"
+                              src={m.url}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : m.type === "Audio" ? (
+                            <div className="flex h-full w-full flex-col justify-center p-3 text-white bg-gradient-to-br from-neutral-900 to-neutral-800">
+                              <div className="flex items-center gap-2 mb-2 text-amber-400">
+                                <MusicNote220Regular className="h-5 w-5" />
+                                <span className="text-[12px] font-semibold truncate">{m.title || m.fileName}</span>
+                              </div>
+                              <audio controls src={m.url} className="w-full h-8" />
+                            </div>
                           ) : (
-                            <div className="flex flex-col items-center gap-1 text-[#52525B]">
-                              <FileCheck2 className="h-6 w-6" />
-                              <span className="font-mono text-[12px]">{m.type}</span>
+                            <div className="flex flex-col items-center gap-2 text-neutral-300">
+                              <DocumentBulletList20Regular className="h-8 w-8 text-red-400" />
+                              <span className="font-mono text-[11px]">{m.fileName}</span>
                             </div>
                           )}
+
+                          {/* Top Badges */}
+                          <div className="absolute top-2 left-2 flex items-center gap-1.5 pointer-events-none">
+                            <span className="rounded bg-black/70 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-white backdrop-blur-sm">
+                              {m.format || m.type}
+                            </span>
+                          </div>
                         </div>
+
+                        {/* Metadata Details */}
                         <div className="p-3">
-                          <p className="truncate font-mono text-[12px] font-medium text-[#09090B]">
+                          <p className="font-semibold text-[13px] text-[#09090B] truncate">
+                            {m.title || m.fileName}
+                          </p>
+                          <p className="font-mono text-[11px] text-[#71717A] truncate mt-0.5">
                             {m.fileName}
                           </p>
-                          <div className="mt-1.5 flex items-center justify-between text-[12px] text-[#71717A]">
+
+                          {/* Target Placement Badge */}
+                          <div className="mt-2 flex items-center gap-1.5">
+                            <span className="inline-flex items-center gap-1 rounded bg-[#F4F4F5] px-2 py-0.5 font-mono text-[10px] font-medium text-[#2563EB]">
+                              🎯 {m.placement || "General Asset"}
+                            </span>
+                          </div>
+
+                          <div className="mt-3 flex items-center justify-between border-t border-[#F4F4F5] pt-2 text-[11px] text-[#71717A]">
                             <span>{m.fileSize}</span>
                             <div className="flex items-center gap-1.5">
-                              <StatusPill
-                                label={m.accessScope === "Public" ? "Public" : "Restricted"}
-                                tone={m.accessScope === "Public" ? "neutral" : "amber"}
-                              />
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                                  m.accessScope === "Public"
+                                    ? "bg-green-50 text-green-700"
+                                    : "bg-amber-50 text-amber-700"
+                                }`}
+                              >
+                                {m.accessScope || "Public"}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setModalConfig({ type: "media", mode: "edit", item: m })}
+                                className="rounded p-1 text-[#52525B] hover:bg-neutral-100 hover:text-[#2563EB]"
+                                title="Edit Asset & Placement"
+                              >
+                                <Edit className="h-3.5 w-3.5" />
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => handleDeleteEntity("media", m.id, m.fileName)}

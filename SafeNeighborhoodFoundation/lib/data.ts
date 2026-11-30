@@ -676,30 +676,51 @@ export async function getLiveBlogPosts(): Promise<BlogArticle[]> {
     const res = await fetch(`${dashboardApi}/api/content?type=blogs&org=org-sanef`, { next: { revalidate: 10 } });
     if (res.ok) {
       const json = await res.json();
-      if (json.success && json.data && json.data.length > 0) {
+      if (json.success && Array.isArray(json.data)) {
         return json.data.map((b: any) => ({
-          slug: b.refId ? b.refId.toLowerCase().replace(/[^a-z0-9]+/g, "-") : "dispatch",
+          slug: b.slug || (b.refId ? b.refId.toLowerCase().replace(/[^a-z0-9]+/g, "-") : "dispatch"),
           title: b.title,
           category: (b.category || "Field Evidence") as any,
           publishedDate: b.publishedDate || "20 Nov 2026",
-          readTime: "4 min read",
+          readTime: b.readTime || "4 min read",
           author: b.author || "SANEF Field Secretariat",
           authorRole: "Field Evidence Team",
-          coverImage: "/images/ajegunle-solar-dusk.jpg",
+          coverImage: b.coverImage || "/images/ajegunle-solar-dusk.jpg",
           coverCaption: `${b.title} · Field Documentation`,
-          excerpt: `Documented dispatches and evaluation reports regarding ${b.title}.`,
-          body: [
-            `Documented dispatches and evaluation reports regarding ${b.title}.`,
-            "SANEF maintains an open evidence ledger across all community projects, recording raw data and verified milestones.",
-          ],
+          excerpt: b.excerpt || `Documented dispatches and evaluation reports regarding ${b.title}.`,
+          body: b.content
+            ? b.content.split("\n\n").filter(Boolean)
+            : [
+                b.excerpt || `Documented dispatches and evaluation reports regarding ${b.title}.`,
+                "SANEF maintains an open evidence ledger across all community projects, recording raw data and verified milestones.",
+              ],
           featured: Boolean(b.featured),
         }));
       }
     }
   } catch (e) {
-    // Fall back to static blog posts
+    // Fall back to static blog posts on network failure
   }
   return SANEF_BLOG_POSTS;
+}
+
+export async function getLiveMediaAssets(placement?: string): Promise<any[]> {
+  try {
+    const dashboardApi = process.env.NEXT_PUBLIC_DASHBOARD_API_URL || "http://localhost:3000";
+    const url = placement
+      ? `${dashboardApi}/api/content?type=media&org=org-sanef&placement=${encodeURIComponent(placement)}`
+      : `${dashboardApi}/api/content?type=media&org=org-sanef`;
+    const res = await fetch(url, { next: { revalidate: 10 } });
+    if (res.ok) {
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        return json.data;
+      }
+    }
+  } catch (e) {
+    // Fall back to empty array
+  }
+  return [];
 }
 
 export async function getLiveEvents(): Promise<CommunityEvent[]> {

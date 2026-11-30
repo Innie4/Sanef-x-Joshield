@@ -53,6 +53,7 @@ export default function Footer() {
             </h3>
             <ul className="mt-4 space-y-2.5 text-[14px] text-[#CBD5E1]">
               <li><Link href="/about" className="hover:text-white">About JossyShield</Link></li>
+              <li><Link href="/blog" className="hover:text-white">Briefings & Blog</Link></li>
               <li><Link href="/careers" className="hover:text-white">Active Vacancies & Talent Pool</Link></li>
               <li><Link href="/testimonials" className="hover:text-white">Approved Client Testimonials</Link></li>
               <li><Link href="/contact" className="hover:text-white">Operations Offices & Contact</Link></li>

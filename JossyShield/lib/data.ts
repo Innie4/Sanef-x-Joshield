@@ -299,3 +299,116 @@ export async function getLiveTestimonials(): Promise<ClientTestimonial[]> {
   return CLIENT_TESTIMONIALS;
 }
 
+export interface JossyBlogPost {
+  id: string;
+  refId: string;
+  title: string;
+  slug: string;
+  category: string;
+  author: string;
+  publishedDate: string;
+  readTime: string;
+  status: "Published" | "Review" | "Draft" | "Archived";
+  featured?: boolean;
+  excerpt: string;
+  content: string;
+  coverImage: string;
+}
+
+export const JOSSY_BLOG_POSTS: JossyBlogPost[] = [
+  {
+    id: "bl-j1",
+    refId: "JS-ART-041",
+    title: "Vetting Guard Turnout & Shift Handover Rigour: Lessons from 12 Industrial Gates",
+    slug: "vetting-guard-turnout-shift-handover",
+    category: "Tactical Operations",
+    author: "Capt. Tunde Bakare (Ret.)",
+    publishedDate: "2026-11-20",
+    readTime: "5 min read",
+    status: "Published",
+    featured: true,
+    excerpt: "Why the fifteen-minute overlap drill and digital occurrence ledger eliminated gate-pass forgery across our logistics corridor contracts.",
+    content: "When commercial gate security fails, the breach rarely starts with a direct fence intrusion. It almost always originates during unscheduled shift handovers, unrecorded relief breaks, or unverified gate pass inspections.\n\nAt JossyShield, we implement strict fifteen-minute dual-guard turnover protocols. Every arriving shift guard conducts physical boundary walk-throughs with the outgoing operative before the occurrence register is signed and radio check-in is logged with our central command desk in Ikeja.\n\nThis operational standard has resulted in a 99.4% shift handover fidelity rate across 12 heavy industrial depots in Lagos and Ogun states.",
+    coverImage: "/images/guard-shoulder.jpg",
+  },
+  {
+    id: "bl-j2",
+    refId: "JS-ART-042",
+    title: "Maritime Depot Physical Perimeter Controls: Five Overlooked Vulnerabilities",
+    slug: "maritime-depot-perimeter-vulnerabilities",
+    category: "Corporate Security",
+    author: "Engr. Ken Ezenwa",
+    publishedDate: "2026-11-12",
+    readTime: "6 min read",
+    status: "Published",
+    featured: false,
+    excerpt: "Field audit observations from tank farm perimeters along the Apapa and Ibafon waterways.",
+    content: "Moisture-induced microwave sensor degradation, blind zones created by container stacking reconfigurations, and unmonitored jetty access points remain the leading vulnerabilities in maritime logistics terminals. We outline prescriptive counter-measures implemented across Port Harcourt and Apapa facilities.",
+    coverImage: "/images/control-room.jpg",
+  },
+  {
+    id: "bl-j3",
+    refId: "JS-ART-043",
+    title: "Night Travel Escort Protocol: Interstate Logistics Convoy SOP 2026",
+    slug: "interstate-logistics-convoy-sop-2026",
+    category: "Tactical Operations",
+    author: "Capt. Tunde Bakare (Ret.)",
+    publishedDate: "2026-10-30",
+    readTime: "4 min read",
+    status: "Published",
+    featured: false,
+    excerpt: "Standard operating procedures for armed escort handoffs, emergency chokepoint navigation, and satellite tracker geofencing.",
+    content: "Interstate haulage across the Lagos-Ibadan and Sagamu-Benin expressways requires timed checkpoint telemetry and synchronized chase vehicle deployment. This briefing details our vetted incident mitigation protocols.",
+    coverImage: "/images/hero-commercial-guard.jpg",
+  },
+];
+
+export async function getLiveBlogPosts(): Promise<JossyBlogPost[]> {
+  try {
+    const dashboardApi = process.env.NEXT_PUBLIC_DASHBOARD_API_URL || "http://localhost:3000";
+    const res = await fetch(`${dashboardApi}/api/content?type=blogs&org=org-jossyshield`, { next: { revalidate: 10 } });
+    if (res.ok) {
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        return json.data.map((b: any) => ({
+          id: b.id,
+          refId: b.refId || "JS-ART-001",
+          title: b.title,
+          slug: b.slug || (b.refId ? b.refId.toLowerCase().replace(/[^a-z0-9]+/g, "-") : "dispatch"),
+          category: b.category || "Tactical Operations",
+          author: b.author || "JossyShield Operations Desk",
+          publishedDate: b.publishedDate || "20 Nov 2026",
+          readTime: b.readTime || "4 min read",
+          status: b.status || "Published",
+          featured: Boolean(b.featured),
+          excerpt: b.excerpt || "Operational dispatch and security audit briefing.",
+          content: b.content || "Full strategic briefing text.",
+          coverImage: b.coverImage || "/images/guard-shoulder.jpg",
+        }));
+      }
+    }
+  } catch (e) {
+    // Fall back to static
+  }
+  return JOSSY_BLOG_POSTS;
+}
+
+export async function getLiveMediaAssets(placement?: string): Promise<any[]> {
+  try {
+    const dashboardApi = process.env.NEXT_PUBLIC_DASHBOARD_API_URL || "http://localhost:3000";
+    const url = placement
+      ? `${dashboardApi}/api/content?type=media&org=org-jossyshield&placement=${encodeURIComponent(placement)}`
+      : `${dashboardApi}/api/content?type=media&org=org-jossyshield`;
+    const res = await fetch(url, { next: { revalidate: 10 } });
+    if (res.ok) {
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        return json.data;
+      }
+    }
+  } catch (e) {
+    // Return empty on error
+  }
+  return [];
+}
+

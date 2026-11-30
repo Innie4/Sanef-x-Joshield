@@ -96,6 +96,14 @@ export default function Navbar() {
             Careers
           </Link>
           <Link
+            href="/blog"
+            className={`text-[14px] font-medium transition-colors ${
+              pathname?.startsWith("/blog") ? "text-[#0F172A] font-semibold" : "text-[#475569] hover:text-[#0F172A]"
+            }`}
+          >
+            Briefings & Blog
+          </Link>
+          <Link
             href="/testimonials"
             className={`text-[14px] font-medium transition-colors ${
               pathname === "/testimonials" ? "text-[#0F172A] font-semibold" : "text-[#475569] hover:text-[#0F172A]"
@@ -143,6 +151,7 @@ export default function Navbar() {
             <Link href="/services#training" onClick={() => setMobileOpen(false)} className="rounded-[4px] px-3 py-2 hover:bg-[#F8FAFC]">Services — Training</Link>
             <Link href="/marketplace" onClick={() => setMobileOpen(false)} className="rounded-[4px] px-3 py-2 font-semibold text-[#B45309] hover:bg-[#F8FAFC]">Marketplace / Request a Service</Link>
             <Link href="/careers" onClick={() => setMobileOpen(false)} className="rounded-[4px] px-3 py-2 hover:bg-[#F8FAFC]">Careers & Talent Pool</Link>
+            <Link href="/blog" onClick={() => setMobileOpen(false)} className="rounded-[4px] px-3 py-2 hover:bg-[#F8FAFC]">Briefings & Blog</Link>
             <Link href="/testimonials" onClick={() => setMobileOpen(false)} className="rounded-[4px] px-3 py-2 hover:bg-[#F8FAFC]">Testimonials</Link>
             <Link href="/contact" onClick={() => setMobileOpen(false)} className="rounded-[4px] px-3 py-2 hover:bg-[#F8FAFC]">Contact</Link>
           </div>

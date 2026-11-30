@@ -1,16 +1,48 @@
-import React from "react";
+"use client";
+
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
-import { SANEF_BLOG_POSTS } from "@/lib/data";
+import { useParams } from "next/navigation";
+import { ArrowLeft, BookOpen } from "lucide-react";
+import { SANEF_BLOG_POSTS, getLiveBlogPosts, type BlogArticle } from "@/lib/data";
 
-export function generateStaticParams() {
-  return SANEF_BLOG_POSTS.map((post) => ({ slug: post.slug }));
-}
+export default function BlogArticlePage() {
+  const params = useParams();
+  const slug = params?.slug as string;
+  const [article, setArticle] = useState<BlogArticle | null>(() => {
+    return SANEF_BLOG_POSTS.find((p) => p.slug === slug) || null;
+  });
 
-export default function BlogArticlePage({ params }: { params: { slug: string } }) {
-  const article = SANEF_BLOG_POSTS.find((p) => p.slug === params.slug);
-  if (!article) return notFound();
+  useEffect(() => {
+    getLiveBlogPosts().then((posts) => {
+      const found = posts.find((p) => p.slug === slug);
+      if (found) setArticle(found);
+    });
+  }, [slug]);
+
+  if (!article) {
+    return (
+      <div className="bg-[#FAF8F5] py-20 text-[#1C1917]">
+        <div className="mx-auto max-w-[780px] px-4 text-center">
+          <BookOpen className="mx-auto h-12 w-12 text-[#A8A29E]" />
+          <h1 className="mt-4 font-serif text-[28px] font-medium text-[#1C1917]">
+            Dispatch Not Found
+          </h1>
+          <p className="mt-2 text-[15px] text-[#57534E]">
+            The requested field report may have been archived or is currently in draft.
+          </p>
+          <div className="mt-6">
+            <Link
+              href="/blog"
+              className="inline-flex items-center gap-2 rounded-full bg-[#1B4332] px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-[#143326]"
+            >
+              <ArrowLeft className="h-4 w-4" /> Back to Field Notes
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <article className="bg-[#FAF8F5] py-12 lg:py-16">
@@ -48,7 +80,7 @@ export default function BlogArticlePage({ params }: { params: { slug: string } }
             />
           </div>
           <figcaption className="border-t border-[#E7E5E4] px-4 py-3 text-[12px] text-[#57534E]">
-            {article.coverCaption}
+            {article.coverCaption || `${article.title} · Field Documentation`}
           </figcaption>
         </figure>
 
@@ -58,21 +90,22 @@ export default function BlogArticlePage({ params }: { params: { slug: string } }
           ))}
         </div>
 
-        <div className="mt-12 rounded-[10px] border border-[#E7E5E4] bg-white p-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <p className="font-serif text-[20px] font-medium text-[#1C1917]">
-              Inspect the underlying field data
-            </p>
-            <p className="mt-1 text-[13px] text-[#57534E]">
-              Download the verified photometric and ward survey PDFs in our archive.
-            </p>
+        <div className="mt-12 rounded-[10px] border border-[#E7E5E4] bg-white p-6 sm:p-8">
+          <h2 className="font-serif text-[22px] font-medium text-[#1C1917]">
+            Support transparent community evidence
+          </h2>
+          <p className="mt-2 text-[14px] leading-relaxed text-[#57534E]">
+            Every SANEF solar pole, crossing marshal post, and youth mediation bench is audited in
+            the open. You can fund the next installation directly.
+          </p>
+          <div className="mt-5">
+            <Link
+              href="/donate"
+              className="inline-flex items-center gap-2 rounded-full bg-[#1B4332] px-6 py-3 text-[14px] font-semibold text-[#FAF8F5] hover:bg-[#143326]"
+            >
+              Fund a solar pole
+            </Link>
           </div>
-          <Link
-            href="/portfolio"
-            className="inline-flex shrink-0 items-center justify-center rounded-full bg-[#1B4332] px-5 py-2.5 text-[13px] font-semibold text-white"
-          >
-            Open Evidence Archive
-          </Link>
         </div>
       </div>
     </article>

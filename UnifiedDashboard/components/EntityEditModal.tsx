@@ -2,7 +2,17 @@
 
 import React, { useState, useEffect } from "react";
 import { AlertCircle } from "lucide-react";
-import { Save20Regular, Dismiss20Regular } from "@fluentui/react-icons";
+import {
+  Save20Regular,
+  Dismiss20Regular,
+  Video20Regular,
+  MusicNote220Regular,
+  Image20Regular,
+  DocumentBulletList20Regular,
+  Globe20Regular,
+  CheckmarkCircle20Regular,
+  Eye20Regular,
+} from "@fluentui/react-icons";
 
 export type EntityType =
   | "project"
@@ -22,6 +32,7 @@ export interface ModalConfig {
   type: EntityType;
   mode: "create" | "edit";
   item?: any;
+  defaultOrgId?: string;
 }
 
 interface EntityEditModalProps {
@@ -45,6 +56,7 @@ export default function EntityEditModal({
     if (config?.item) {
       setFormData({ ...config.item });
     } else if (config) {
+      const targetOrg = config.defaultOrgId || "org-sanef";
       if (config.type === "project") {
         setFormData({
           title: "",
@@ -96,12 +108,18 @@ export default function EntityEditModal({
         });
       } else if (config.type === "blog") {
         setFormData({
+          organizationId: targetOrg,
           title: "",
-          category: "Field Evidence",
-          author: "SANEF Research Desk",
+          slug: "",
+          category: targetOrg === "org-jossyshield" ? "Tactical Operations" : "Field Evidence",
+          author: targetOrg === "org-jossyshield" ? "Capt. Tunde Bakare (Ret.)" : "SANEF Research Desk",
           publishedDate: new Date().toISOString().slice(0, 10),
           status: "Published",
           featured: false,
+          excerpt: "",
+          content: "",
+          coverImage: targetOrg === "org-jossyshield" ? "/images/guard-shoulder.jpg" : "/images/ajegunle-solar-dusk.jpg",
+          readTime: "4 min read",
         });
       } else if (config.type === "page") {
         setFormData({
@@ -133,12 +151,16 @@ export default function EntityEditModal({
         });
       } else if (config.type === "media") {
         setFormData({
-          fileName: "evidence_photo_2026.jpg",
-          fileType: "JPEG Image",
+          organizationId: targetOrg,
+          title: targetOrg === "org-jossyshield" ? "Tactical Security Operational Asset" : "Operations Field Evidence Asset",
+          fileName: targetOrg === "org-jossyshield" ? "guard_patrol_drill.jpg" : "evidence_photo_2026.jpg",
+          placement: targetOrg === "org-jossyshield" ? "Home Hero Operations Banner" : "Home Hero Documentary",
+          type: "Image",
+          format: "jpg",
           fileSize: "2.4 MB",
-          dimensions: "1920x1080",
-          category: "Infrastructure Verification",
-          url: "/images/ajegunle-solar-dusk.jpg",
+          url: targetOrg === "org-jossyshield" ? "/images/guard-shoulder.jpg" : "/images/ajegunle-solar-dusk.jpg",
+          accessScope: "Public",
+          description: "",
         });
       } else if (config.type === "user") {
         setFormData({
@@ -586,30 +608,78 @@ export default function EntityEditModal({
           {config.type === "blog" && (
             <>
               <div>
+                <label className="block text-[12px] font-medium text-[#71717A]">Target Organisation</label>
+                <select
+                  value={formData.organizationId || "org-sanef"}
+                  onChange={(e) => handleChange("organizationId", e.target.value)}
+                  className="mt-1 w-full rounded-[4px] border border-[#E4E4E7] px-3 py-2 text-[13px] text-[#09090B] focus:border-[#2563EB] focus:outline-none bg-white font-medium"
+                >
+                  <option value="org-sanef">Safe Neighborhood Foundation (SANEF)</option>
+                  <option value="org-jossyshield">JossyShield Security Services</option>
+                </select>
+              </div>
+
+              <div>
                 <label className="block text-[12px] font-medium text-[#71717A]">Article Title</label>
                 <input
                   type="text"
                   required
                   value={formData.title || ""}
-                  onChange={(e) => handleChange("title", e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    handleChange("title", val);
+                    if (config.mode === "create" && (!formData.slug || formData.slug === "")) {
+                      handleChange(
+                        "slug",
+                        val
+                          .toLowerCase()
+                          .replace(/[^a-z0-9]+/g, "-")
+                          .replace(/(^-|-$)/g, "")
+                      );
+                    }
+                  }}
                   className="mt-1 w-full rounded-[4px] border border-[#E4E4E7] px-3 py-2 text-[13px] text-[#09090B] focus:border-[#2563EB] focus:outline-none"
                   placeholder="e.g. Six Months After Solar Lighting on Boundary Road"
                 />
               </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
+                  <label className="block text-[12px] font-medium text-[#71717A]">URL Slug</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.slug || ""}
+                    onChange={(e) => handleChange("slug", e.target.value)}
+                    className="mt-1 w-full rounded-[4px] border border-[#E4E4E7] px-3 py-2 font-mono text-[12px] text-[#09090B] focus:border-[#2563EB] focus:outline-none"
+                    placeholder="e.g. solar-lighting-ajegunle"
+                  />
+                </div>
+                <div>
                   <label className="block text-[12px] font-medium text-[#71717A]">Category</label>
-                  <select
-                    value={formData.category || "Field Evidence"}
+                  <input
+                    type="text"
+                    required
+                    list="blog-category-presets"
+                    value={formData.category || (formData.organizationId === "org-jossyshield" ? "Tactical Operations" : "Field Evidence")}
                     onChange={(e) => handleChange("category", e.target.value)}
                     className="mt-1 w-full rounded-[4px] border border-[#E4E4E7] px-3 py-2 text-[13px] text-[#09090B] focus:border-[#2563EB] focus:outline-none"
-                  >
-                    <option value="Field Evidence">Field Evidence</option>
-                    <option value="School Safety">School Safety</option>
-                    <option value="Youth Mediation">Youth Mediation</option>
-                    <option value="Governance">Governance</option>
-                  </select>
+                    placeholder="Category"
+                  />
+                  <datalist id="blog-category-presets">
+                    <option value="Field Evidence" />
+                    <option value="School Safety" />
+                    <option value="Youth Mediation" />
+                    <option value="Governance" />
+                    <option value="Tactical Operations" />
+                    <option value="Corporate Security" />
+                    <option value="Risk Intelligence" />
+                    <option value="Guard Protocol" />
+                  </datalist>
                 </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[12px] font-medium text-[#71717A]">Author</label>
                   <input
@@ -621,8 +691,6 @@ export default function EntityEditModal({
                     placeholder="e.g. Jane Okonkwo"
                   />
                 </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[12px] font-medium text-[#71717A]">Publication Date</label>
                   <input
@@ -634,17 +702,120 @@ export default function EntityEditModal({
                   />
                 </div>
                 <div>
-                  <label className="block text-[12px] font-medium text-[#71717A]">Status</label>
+                  <label className="block text-[12px] font-medium text-[#71717A]">Read Time</label>
+                  <input
+                    type="text"
+                    value={formData.readTime || "4 min read"}
+                    onChange={(e) => handleChange("readTime", e.target.value)}
+                    className="mt-1 w-full rounded-[4px] border border-[#E4E4E7] px-3 py-2 text-[13px] text-[#09090B] focus:border-[#2563EB] focus:outline-none"
+                    placeholder="e.g. 5 min read"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[12px] font-medium text-[#71717A]">Publication Status</label>
                   <select
                     value={formData.status || "Published"}
                     onChange={(e) => handleChange("status", e.target.value)}
-                    className="mt-1 w-full rounded-[4px] border border-[#E4E4E7] px-3 py-2 text-[13px] text-[#09090B] focus:border-[#2563EB] focus:outline-none"
+                    className="mt-1 w-full rounded-[4px] border border-[#E4E4E7] px-3 py-2 text-[13px] font-semibold text-[#09090B] focus:border-[#2563EB] focus:outline-none bg-white"
                   >
-                    <option value="Published">Published</option>
-                    <option value="Review">In Review</option>
-                    <option value="Draft">Draft</option>
+                    <option value="Published">🟢 Published (Live on Website)</option>
+                    <option value="Draft">🟡 Draft (Hidden from Website)</option>
+                    <option value="Archived">⚪ Archived (Preserved Archive)</option>
+                    <option value="Review">🟣 In Review (Editorial Desk)</option>
                   </select>
                 </div>
+                <div className="flex items-center pt-5">
+                  <label className="inline-flex items-center gap-2 cursor-pointer text-[13px] text-[#09090B]">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(formData.featured)}
+                      onChange={(e) => handleChange("featured", e.target.checked)}
+                      className="rounded border-[#E4E4E7] text-[#2563EB] focus:ring-0 h-4 w-4"
+                    />
+                    <span>Featured on Home / Journal Top</span>
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[12px] font-medium text-[#71717A]">Cover Image URL</label>
+                <div className="mt-1 flex gap-2">
+                  <input
+                    type="text"
+                    value={formData.coverImage || ""}
+                    onChange={(e) => handleChange("coverImage", e.target.value)}
+                    className="flex-1 rounded-[4px] border border-[#E4E4E7] px-3 py-2 text-[12px] font-mono text-[#09090B] focus:border-[#2563EB] focus:outline-none"
+                    placeholder="/images/ajegunle-solar-dusk.jpg or https://..."
+                  />
+                  {formData.coverImage && (
+                    <div className="h-9 w-12 overflow-hidden rounded border border-[#E4E4E7] bg-neutral-100 flex-shrink-0">
+                      <img src={formData.coverImage} alt="Cover preview" className="h-full w-full object-cover" />
+                    </div>
+                  )}
+                </div>
+                <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px]">
+                  <span className="text-[#71717A]">Quick presets:</span>
+                  <button
+                    type="button"
+                    onClick={() => handleChange("coverImage", "/images/ajegunle-solar-dusk.jpg")}
+                    className="rounded bg-[#F4F4F5] px-1.5 py-0.5 text-[#52525B] hover:bg-[#E4E4E7]"
+                  >
+                    Ajegunle Dusk
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleChange("coverImage", "/images/guard-shoulder.jpg")}
+                    className="rounded bg-[#F4F4F5] px-1.5 py-0.5 text-[#52525B] hover:bg-[#E4E4E7]"
+                  >
+                    Guard Shoulder
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleChange("coverImage", "/images/lekki-community.jpg")}
+                    className="rounded bg-[#F4F4F5] px-1.5 py-0.5 text-[#52525B] hover:bg-[#E4E4E7]"
+                  >
+                    Lekki Community
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleChange("coverImage", "/images/hero-commercial-guard.jpg")}
+                    className="rounded bg-[#F4F4F5] px-1.5 py-0.5 text-[#52525B] hover:bg-[#E4E4E7]"
+                  >
+                    Commercial Guard
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[12px] font-medium text-[#71717A]">Lead Excerpt</label>
+                <textarea
+                  rows={2}
+                  required
+                  value={formData.excerpt || ""}
+                  onChange={(e) => handleChange("excerpt", e.target.value)}
+                  className="mt-1 w-full rounded-[4px] border border-[#E4E4E7] px-3 py-2 text-[13px] text-[#09090B] focus:border-[#2563EB] focus:outline-none"
+                  placeholder="A concise 1-2 sentence lead summary of the article..."
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between">
+                  <label className="block text-[12px] font-medium text-[#71717A]">Full Article Body / Dispatches Content</label>
+                  <span className="text-[11px] text-[#71717A]">
+                    {(formData.content || "").split(/\s+/).filter(Boolean).length} words
+                  </span>
+                </div>
+                <textarea
+                  rows={6}
+                  required
+                  value={formData.content || ""}
+                  onChange={(e) => handleChange("content", e.target.value)}
+                  className="mt-1 w-full rounded-[4px] border border-[#E4E4E7] px-3 py-2 font-sans text-[13px] leading-relaxed text-[#09090B] focus:border-[#2563EB] focus:outline-none"
+                  placeholder="Write the full article body text here. Separate paragraphs with a blank line..."
+                />
               </div>
             </>
           )}
@@ -872,33 +1043,273 @@ export default function EntityEditModal({
           {config.type === "media" && (
             <>
               <div>
-                <label className="block text-[12px] font-medium text-[#71717A]">File Name</label>
+                <label className="block text-[12px] font-medium text-[#71717A]">Target Organisation</label>
+                <select
+                  value={formData.organizationId || "org-sanef"}
+                  onChange={(e) => {
+                    const org = e.target.value;
+                    handleChange("organizationId", org);
+                    if (org === "org-jossyshield" && formData.placement === "Home Hero Documentary") {
+                      handleChange("placement", "Home Hero Operations Banner");
+                    } else if (org === "org-sanef" && formData.placement === "Home Hero Operations Banner") {
+                      handleChange("placement", "Home Hero Documentary");
+                    }
+                  }}
+                  className="mt-1 w-full rounded-[4px] border border-[#E4E4E7] px-3 py-2 text-[13px] font-medium text-[#09090B] focus:border-[#2563EB] focus:outline-none bg-white"
+                >
+                  <option value="org-sanef">Safe Neighborhood Foundation (SANEF)</option>
+                  <option value="org-jossyshield">JossyShield Security Services</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[12px] font-medium text-[#71717A]">Media Asset Title</label>
                 <input
                   type="text"
                   required
-                  value={formData.fileName || ""}
-                  onChange={(e) => handleChange("fileName", e.target.value)}
+                  value={formData.title || ""}
+                  onChange={(e) => handleChange("title", e.target.value)}
                   className="mt-1 w-full rounded-[4px] border border-[#E4E4E7] px-3 py-2 text-[13px] text-[#09090B] focus:border-[#2563EB] focus:outline-none"
-                  placeholder="e.g. perimeter_audit_report.pdf"
+                  placeholder="e.g. Operations Dusk Patrol & Field Drill"
                 />
               </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[12px] font-medium text-[#71717A]">Category</label>
+                  <label className="block text-[12px] font-medium text-[#71717A]">Target Placement ("Where you want it to be")</label>
+                  <select
+                    value={formData.placement || "General Asset"}
+                    onChange={(e) => handleChange("placement", e.target.value)}
+                    className="mt-1 w-full rounded-[4px] border border-[#E4E4E7] px-3 py-2 text-[13px] font-medium text-[#09090B] focus:border-[#2563EB] focus:outline-none bg-white"
+                  >
+                    <optgroup label="Safe Neighborhood Foundation (SANEF) Placements">
+                      <option value="Home Hero Documentary">Home Hero Documentary (Top Visual)</option>
+                      <option value="Portfolio Evidence Gallery">Portfolio Evidence Gallery</option>
+                      <option value="Documentary Video Reel">Documentary Video Reel (Field Video)</option>
+                      <option value="Community Audio Dispatch">Community Audio Dispatch (Audio Report)</option>
+                      <option value="Field Training Archive">Field Training Archive</option>
+                    </optgroup>
+                    <optgroup label="JossyShield Security Placements">
+                      <option value="Home Hero Operations Banner">Home Hero Operations Banner (Hero Banner)</option>
+                      <option value="Security Operations Grid">Security Operations Grid (Services)</option>
+                      <option value="Guard Training Video Drill">Guard Training Video Drill (Video Showcase)</option>
+                      <option value="Control Room Audio Dispatch">Control Room Audio Dispatch (Audio Player)</option>
+                      <option value="Executive Protection Footage">Executive Protection Footage</option>
+                    </optgroup>
+                    <optgroup label="General Platform">
+                      <option value="General Asset">General Asset (Shared Library)</option>
+                    </optgroup>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[12px] font-medium text-[#71717A]">Media Type</label>
+                  <select
+                    value={formData.type || "Image"}
+                    onChange={(e) => {
+                      const t = e.target.value;
+                      handleChange("type", t);
+                      if (t === "Video") {
+                        handleChange("format", "mp4");
+                        if (!formData.url || formData.url.startsWith("/images/")) {
+                          handleChange("url", "/videos/drill-sample.mp4");
+                        }
+                      } else if (t === "Audio") {
+                        handleChange("format", "mp3");
+                        if (!formData.url || formData.url.startsWith("/images/")) {
+                          handleChange("url", "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3");
+                        }
+                      } else if (t === "PDF Report") {
+                        handleChange("format", "pdf");
+                      } else {
+                        handleChange("format", "jpg");
+                      }
+                    }}
+                    className="mt-1 w-full rounded-[4px] border border-[#E4E4E7] px-3 py-2 text-[13px] font-medium text-[#09090B] focus:border-[#2563EB] focus:outline-none bg-white"
+                  >
+                    <option value="Image">🖼️ Picture / Image (PNG, JPG)</option>
+                    <option value="Video">🎬 Video (MP4)</option>
+                    <option value="Audio">🎙️ Audio Recording / Dispatch (MP3)</option>
+                    <option value="PDF Report">📄 Document (PDF Report)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[12px] font-medium text-[#71717A]">Format / Extension</label>
+                  <select
+                    value={formData.format || "jpg"}
+                    onChange={(e) => handleChange("format", e.target.value)}
+                    className="mt-1 w-full rounded-[4px] border border-[#E4E4E7] px-3 py-2 text-[13px] text-[#09090B] focus:border-[#2563EB] focus:outline-none bg-white font-mono"
+                  >
+                    <option value="jpg">.jpg</option>
+                    <option value="png">.png</option>
+                    <option value="mp4">.mp4</option>
+                    <option value="mp3">.mp3</option>
+                    <option value="pdf">.pdf</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[12px] font-medium text-[#71717A]">File Name</label>
                   <input
                     type="text"
-                    value={formData.category || ""}
-                    onChange={(e) => handleChange("category", e.target.value)}
-                    className="mt-1 w-full rounded-[4px] border border-[#E4E4E7] px-3 py-2 text-[13px] text-[#09090B] focus:border-[#2563EB] focus:outline-none"
+                    required
+                    value={formData.fileName || ""}
+                    onChange={(e) => handleChange("fileName", e.target.value)}
+                    className="mt-1 w-full rounded-[4px] border border-[#E4E4E7] px-3 py-2 font-mono text-[12px] text-[#09090B] focus:border-[#2563EB] focus:outline-none"
+                    placeholder="e.g. patrol_video_drill.mp4"
                   />
                 </div>
                 <div>
-                  <label className="block text-[12px] font-medium text-[#71717A]">File Size / Type</label>
+                  <label className="block text-[12px] font-medium text-[#71717A]">File Size</label>
                   <input
                     type="text"
-                    value={formData.fileSize || ""}
+                    value={formData.fileSize || "2.4 MB"}
                     onChange={(e) => handleChange("fileSize", e.target.value)}
                     className="mt-1 w-full rounded-[4px] border border-[#E4E4E7] px-3 py-2 text-[13px] text-[#09090B] focus:border-[#2563EB] focus:outline-none"
+                    placeholder="e.g. 18.5 MB"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[12px] font-medium text-[#71717A]">Media File URL</label>
+                <input
+                  type="text"
+                  required
+                  value={formData.url || ""}
+                  onChange={(e) => handleChange("url", e.target.value)}
+                  className="mt-1 w-full rounded-[4px] border border-[#E4E4E7] px-3 py-2 font-mono text-[12px] text-[#09090B] focus:border-[#2563EB] focus:outline-none"
+                  placeholder="https://... or /images/..."
+                />
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="text-[#71717A]">Quick Presets:</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleChange("type", "Video");
+                      handleChange("format", "mp4");
+                      handleChange("fileName", "guard_training_drill.mp4");
+                      handleChange("fileSize", "14.8 MB");
+                      handleChange("url", "/videos/drill-sample.mp4");
+                    }}
+                    className="rounded bg-[#F4F4F5] px-2 py-0.5 text-[#2563EB] font-medium hover:bg-[#E4E4E7]"
+                  >
+                    🎬 Sample Video (.mp4)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleChange("type", "Audio");
+                      handleChange("format", "mp3");
+                      handleChange("fileName", "control_room_radio_dispatch.mp3");
+                      handleChange("fileSize", "3.2 MB");
+                      handleChange("url", "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3");
+                    }}
+                    className="rounded bg-[#F4F4F5] px-2 py-0.5 text-[#2563EB] font-medium hover:bg-[#E4E4E7]"
+                  >
+                    🎙️ Sample Audio (.mp3)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleChange("type", "Image");
+                      handleChange("format", "jpg");
+                      handleChange("fileName", "hero_guard_patrol.jpg");
+                      handleChange("fileSize", "2.1 MB");
+                      handleChange("url", "/images/guard-shoulder.jpg");
+                    }}
+                    className="rounded bg-[#F4F4F5] px-2 py-0.5 text-[#52525B] hover:bg-[#E4E4E7]"
+                  >
+                    🖼️ Guard Photo (.jpg)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleChange("type", "Image");
+                      handleChange("format", "jpg");
+                      handleChange("fileName", "ajegunle_solar_lighting.jpg");
+                      handleChange("fileSize", "3.4 MB");
+                      handleChange("url", "/images/ajegunle-solar-dusk.jpg");
+                    }}
+                    className="rounded bg-[#F4F4F5] px-2 py-0.5 text-[#52525B] hover:bg-[#E4E4E7]"
+                  >
+                    🖼️ Solar Photo (.jpg)
+                  </button>
+                </div>
+              </div>
+
+              {/* LIVE MEDIA PREVIEW */}
+              <div className="rounded-[6px] border border-[#E4E4E7] bg-[#FAFAFA] p-3">
+                <div className="flex items-center justify-between text-[12px] font-medium text-[#71717A] mb-2">
+                  <span className="flex items-center gap-1.5">
+                    <Eye20Regular className="h-4 w-4 text-[#2563EB]" /> Live Interactive Media Preview
+                  </span>
+                  <span className="font-mono text-[11px] uppercase bg-white px-2 py-0.5 rounded border border-[#E4E4E7]">
+                    {formData.format || "media"} · {formData.type || "Asset"}
+                  </span>
+                </div>
+
+                {formData.type === "Image" && formData.url && (
+                  <div className="overflow-hidden rounded border border-[#E4E4E7] bg-black/5 flex items-center justify-center max-h-48">
+                    <img src={formData.url} alt="Media preview" className="max-h-48 w-auto object-contain" />
+                  </div>
+                )}
+
+                {formData.type === "Video" && formData.url && (
+                  <div className="rounded border border-[#E4E4E7] bg-black overflow-hidden">
+                    <video
+                      controls
+                      playsInline
+                      preload="metadata"
+                      src={formData.url}
+                      className="w-full max-h-48 object-contain"
+                    />
+                  </div>
+                )}
+
+                {formData.type === "Audio" && formData.url && (
+                  <div className="rounded border border-[#E4E4E7] bg-white p-3 flex flex-col gap-2">
+                    <div className="flex items-center gap-2 text-[12px] text-[#09090B] font-medium">
+                      <MusicNote220Regular className="h-5 w-5 text-[#2563EB]" />
+                      <span>{formData.title || formData.fileName || "Audio Dispatch Recording"}</span>
+                    </div>
+                    <audio controls src={formData.url} className="w-full h-8" />
+                  </div>
+                )}
+
+                {formData.type === "PDF Report" && (
+                  <div className="rounded border border-[#E4E4E7] bg-white p-4 flex items-center gap-3">
+                    <DocumentBulletList20Regular className="h-6 w-6 text-[#DC2626]" />
+                    <div>
+                      <p className="text-[13px] font-medium text-[#09090B]">{formData.fileName || "report.pdf"}</p>
+                      <p className="text-[11px] text-[#71717A]">{formData.fileSize} · PDF Document</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[12px] font-medium text-[#71717A]">Access Scope</label>
+                  <select
+                    value={formData.accessScope || "Public"}
+                    onChange={(e) => handleChange("accessScope", e.target.value)}
+                    className="mt-1 w-full rounded-[4px] border border-[#E4E4E7] px-3 py-2 text-[13px] text-[#09090B] focus:border-[#2563EB] focus:outline-none bg-white"
+                  >
+                    <option value="Public">Public (Accessible on website)</option>
+                    <option value="Restricted">Restricted (Internal team only)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[12px] font-medium text-[#71717A]">Description (Optional)</label>
+                  <input
+                    type="text"
+                    value={formData.description || ""}
+                    onChange={(e) => handleChange("description", e.target.value)}
+                    className="mt-1 w-full rounded-[4px] border border-[#E4E4E7] px-3 py-2 text-[13px] text-[#09090B] focus:border-[#2563EB] focus:outline-none"
+                    placeholder="Brief description or placement note"
                   />
                 </div>
               </div>
