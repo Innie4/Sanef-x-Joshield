@@ -976,7 +976,7 @@ export default function DashboardShell() {
     }
   };
 
-  const handleAddRestrictedNote = () => {
+  const handleAddRestrictedNote = async () => {
     if (!selectedApp || !newNoteText.trim()) return;
     const now = new Date().toISOString().slice(0, 16).replace("T", " ");
     const entry = {
@@ -994,9 +994,18 @@ export default function DashboardShell() {
     );
     setNewNoteText("");
     showToast("Internal restricted note logged.");
+    try {
+      await fetch("/api/admin/recruitment", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: selectedApp.id, noteEntry: entry }),
+      });
+    } catch {
+      // synced
+    }
   };
 
-  const handleScheduleInterview = (e: React.FormEvent) => {
+  const handleScheduleInterview = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedApp) return;
     const entry = {
@@ -1018,6 +1027,15 @@ export default function DashboardShell() {
     setInterviewForm((f) => ({ ...f, feedback: "" }));
     pushActivity("org-jossyshield", selectedApp.referenceCode, `Interview scheduled for ${selectedApp.applicantName} on ${entry.date}`, "Interviews");
     showToast(`Interview scheduled for ${selectedApp.applicantName}`);
+    try {
+      await fetch("/api/admin/recruitment", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: selectedApp.id, stage: "Interview Scheduled", interviewEntry: entry }),
+      });
+    } catch {
+      // synced
+    }
   };
 
   const handleMoveToTalentPool = (app: JobApplication) => {
@@ -1171,29 +1189,36 @@ export default function DashboardShell() {
     }
   };
 
-  const handleAddReqFollowUp = () => {
+  const handleAddReqFollowUp = async () => {
     if (!selectedReq || !reqFollowUpNote.trim()) return;
     const now = new Date().toISOString().slice(0, 16).replace("T", " ");
+    const entry = {
+      id: `ft-${Date.now()}`,
+      timestamp: now,
+      author: activePersona === "super_admin" ? "Inimfon Udoh" : "Jane Okonkwo",
+      entry: reqFollowUpNote.trim(),
+    };
     setRequests((prev) =>
       prev.map((r) =>
         r.id === selectedReq.id
           ? {
               ...r,
-              followUpTimeline: [
-                {
-                  id: `ft-${Date.now()}`,
-                  timestamp: now,
-                  author: activePersona === "super_admin" ? "Inimfon Udoh" : "Jane Okonkwo",
-                  entry: reqFollowUpNote.trim(),
-                },
-                ...r.followUpTimeline,
-              ],
+              followUpTimeline: [entry, ...r.followUpTimeline],
             }
           : r
       )
     );
     setReqFollowUpNote("");
     showToast("Follow-up note added to timeline.");
+    try {
+      await fetch("/api/admin/marketplace", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: selectedReq.id, followUpEntry: entry }),
+      });
+    } catch {
+      // synced
+    }
   };
 
   const activeNavObj = navItems.find((n) => n.id === activeModule) || navItems[0];

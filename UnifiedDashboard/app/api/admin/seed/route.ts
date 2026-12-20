@@ -230,6 +230,68 @@ export async function POST() {
       results.platform_users = rows.length;
     }
 
+    // 13. Marketplace Requests
+    const { count: mrCount } = await supabase.from("marketplace_requests").select("*", { count: "exact", head: true });
+    if ((mrCount ?? 0) === 0) {
+      const rows = db.getMarketplaceRequests("org-jossyshield").map((r) => ({
+        organization_id: JOSSY_ORG_UUID,
+        reference_number: r.referenceNumber,
+        service_type: r.serviceCategory || r.serviceSubType,
+        client_name: r.clientName || r.organisationName,
+        company_name: r.organisationName || null,
+        email: r.email || "client@request.ng",
+        phone: r.phone || "N/A",
+        location: r.location || "Lagos",
+        status: r.status || "New",
+        internal_notes: JSON.stringify(r.followUpTimeline || []),
+        details_json: {
+          serviceCategory: r.serviceCategory,
+          serviceSubType: r.serviceSubType,
+          organisationName: r.organisationName,
+          clientName: r.clientName,
+          requestedDate: r.requestedDate,
+          preferredStartDate: r.preferredStartDate,
+          assignedManager: r.assignedManager,
+          payload: r.payload || {},
+          followUpTimeline: r.followUpTimeline || [],
+        },
+      }));
+      await supabase.from("marketplace_requests").insert(rows);
+      results.marketplace_requests = rows.length;
+    }
+
+    // 14. Job Applications
+    const { count: appCount } = await supabase.from("job_applications").select("*", { count: "exact", head: true });
+    if ((appCount ?? 0) === 0) {
+      const rows = db.getJobApplications("org-jossyshield").map((a) => ({
+        organization_id: JOSSY_ORG_UUID,
+        applicant_name: a.applicantName,
+        email: a.email,
+        phone: a.phone,
+        experience_years: a.experienceYears || 1,
+        pipeline_status: a.stage || "New Application",
+        notes: JSON.stringify({
+          referenceCode: a.referenceCode,
+          role: a.role,
+          sourceType: a.sourceType,
+          location: a.location,
+          qualifications: a.qualifications,
+          availability: a.availability,
+          cvFileName: a.cvFileName,
+          cvFileSize: a.cvFileSize,
+          cvSummary: a.cvSummary,
+          assignedReviewer: a.assignedReviewer,
+          appliedDate: a.appliedDate,
+          skills: a.skills || [],
+          interviews: a.interviews || [],
+          restrictedNotes: a.restrictedNotes || [],
+          inTalentPool: Boolean(a.inTalentPool),
+        }),
+      }));
+      await supabase.from("job_applications").insert(rows);
+      results.job_applications = rows.length;
+    }
+
     return NextResponse.json({ success: true, seeded: results });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });

@@ -32,45 +32,60 @@ export async function GET(req: Request) {
           .order("created_at", { ascending: false });
 
         if (data && data.length > 0) {
-          const mapped = data.map((row: any) => ({
-            id: row.id,
-            organizationId: orgId,
-            referenceNumber: row.reference_number,
-            serviceType: row.service_type,
-            clientName: row.client_name,
-            organization: row.company_name || "",
-            email: row.email,
-            phone: row.phone,
-            location: row.location,
-            status:
-              row.status === "new"
-                ? "New"
-                : row.status === "in_review"
-                ? "In Review"
-                : row.status === "contacted"
-                ? "Contacted"
-                : row.status === "quoted"
-                ? "Quoted"
-                : "Closed",
-            details: row.details_json || {},
-            receivedDate: new Date(row.created_at).toLocaleDateString("en-GB", {
-              day: "2-digit",
-              month: "short",
-              year: "numeric",
-            }),
-            assignedOfficer: "Duty Commander (Operations)",
-            internalNotes: row.internal_notes
-              ? [
+          const statusMap: Record<string, string> = {
+            new: "New",
+            in_review: "Under Review",
+            under_review: "Under Review",
+            contacted: "Proposal Sent",
+            proposal_sent: "Proposal Sent",
+            quoted: "Scheduled",
+            scheduled: "Scheduled",
+            closed: "Closed",
+          };
+          const mapped = data.map((row: any) => {
+            const det = row.details_json || {};
+            let timeline = det.followUpTimeline || [];
+            if (!timeline.length && row.internal_notes) {
+              try {
+                const parsed = JSON.parse(row.internal_notes);
+                if (Array.isArray(parsed)) timeline = parsed;
+              } catch {
+                timeline = [
                   {
                     id: "n1",
                     author: "Ops",
-                    timestamp: new Date(row.updated_at || row.created_at).toLocaleDateString(),
-                    text: row.internal_notes,
+                    timestamp: new Date(row.updated_at || row.created_at).toISOString().slice(0, 16).replace("T", " "),
+                    entry: row.internal_notes,
                   },
-                ]
-              : [],
-          }));
-          return NextResponse.json({ success: true, requests: mapped });
+                ];
+              }
+            }
+            const rawStatus = String(row.status || "New");
+            const normalizedStatus = statusMap[rawStatus.toLowerCase().replace(/ /g, "_")] || rawStatus;
+            return {
+              id: row.id,
+              organizationId: orgId,
+              referenceNumber: row.reference_number,
+              serviceCategory: det.serviceCategory || row.service_type || "Security Services",
+              serviceSubType: det.serviceSubType || det.serviceType || row.service_type || "Commercial Security",
+              organisationName: det.organisationName || row.company_name || row.client_name || "",
+              clientName: det.clientName || row.client_name || "",
+              email: row.email,
+              phone: row.phone,
+              location: row.location,
+              requestedDate: det.requestedDate || new Date(row.created_at).toISOString().slice(0, 10),
+              preferredStartDate: det.preferredStartDate || new Date(row.created_at).toISOString().slice(0, 10),
+              status: normalizedStatus,
+              assignedManager: det.assignedManager || "Duty Commander",
+              payload: det.payload || {
+                "Service Type": det.serviceSubType || det.serviceType || row.service_type || "Commercial Security",
+                "Site Location": row.location,
+              },
+              followUpTimeline: timeline,
+              details: det,
+            };
+          });
+          return NextResponse.json({ success: true, requests: mapped }, { headers: corsHeaders });
         }
       }
     } catch (e) {
@@ -118,20 +133,49 @@ export async function POST(req: Request) {
 
 export async function PATCH(req: Request) {
   try {
-    const { id, status, note } = await req.json();
+    const { id, status, note, followUpTimeline, followUpEntry } = await req.json();
 
     if (isSupabaseConfigured()) {
       try {
         const supabase = getSupabaseAdmin();
         if (supabase) {
-          await supabase
+          const { data: existing } = await supabase
             .from("marketplace_requests")
-            .update({
-              status: status ? status.toLowerCase().replace(/ /g, "_") : "new",
-              internal_notes: note,
+            .select("*")
+            .eq("id", id)
+            .single();
+
+          if (existing) {
+            const det = existing.details_json || {};
+            let nextTimeline = Array.isArray(followUpTimeline)
+              ? followUpTimeline
+              : Array.isArray(det.followUpTimeline)
+              ? [...det.followUpTimeline]
+              : [];
+
+            if (followUpEntry) {
+              nextTimeline = [followUpEntry, ...nextTimeline];
+            } else if (note) {
+              nextTimeline = [
+                {
+                  id: `ft-${Date.now()}`,
+                  timestamp: new Date().toISOString().slice(0, 16).replace("T", " "),
+                  author: "Operations Desk",
+                  entry: note,
+                },
+                ...nextTimeline,
+              ];
+            }
+
+            const patch: Record<string, any> = {
               updated_at: new Date().toISOString(),
-            })
-            .eq("id", id);
+              details_json: { ...det, followUpTimeline: nextTimeline },
+              internal_notes: JSON.stringify(nextTimeline),
+            };
+            if (status !== undefined) patch.status = status;
+
+            await supabase.from("marketplace_requests").update(patch).eq("id", id);
+          }
         }
       } catch (e) {
         console.error("Error updating marketplace request in Supabase:", e);
