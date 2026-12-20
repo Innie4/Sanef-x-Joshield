@@ -641,11 +641,25 @@ export async function getLiveProjects(): Promise<SANEFProjectRecord[]> {
           partners: p.partnerNames || ["SANEF Community Council"],
           coverImage: p.coverImage || "/images/sanef-logo.png",
           coverCaption: p.coverCaption || `${p.title} · ${p.location}`,
-          gallery: Array.isArray(p.gallery) ? p.gallery : [],
-          videos: Array.isArray(p.videos) ? p.videos : [],
+          gallery: Array.isArray(p.gallery)
+            ? p.gallery.map((g: any) => ({ src: g.src || g.url || "", caption: g.caption || "" }))
+            : [],
+          videos: Array.isArray(p.videos)
+            ? p.videos.map((v: any) => ({ src: v.src || v.url || "", caption: v.caption || v.title || "" }))
+            : [],
           photoCount: p.photoCount ?? (Array.isArray(p.gallery) ? p.gallery.length : 0),
           pdfCount: p.pdfCount ?? (Array.isArray(p.reports) ? p.reports.length : 0),
-          reports: p.reports || [],
+          reports: Array.isArray(p.reports)
+            ? p.reports.map((r: any, idx: number) => ({
+                id: r.id || `rep-${idx + 1}`,
+                title: r.title || "Field Report",
+                type: r.type || "External Press",
+                href: r.href || r.url || "#",
+                fileName: r.fileName || "report.pdf",
+                fileSize: r.fileSize || "External Link",
+                publishedDate: r.publishedDate || r.date || p.date || "2026",
+              }))
+            : [],
           featured: Boolean(p.featured),
         }));
       }
