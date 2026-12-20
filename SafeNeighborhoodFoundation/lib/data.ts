@@ -28,6 +28,7 @@ export interface SANEFProjectRecord {
   coverImage: string;
   coverCaption: string;
   gallery: { src: string; caption: string }[];
+  videos?: { src: string; caption: string }[];
   photoCount: number;
   pdfCount: number;
   reports: EvidenceReport[];
@@ -631,21 +632,19 @@ export async function getLiveProjects(): Promise<SANEFProjectRecord[]> {
           date: p.date || "2026",
           year: p.year || "2026",
           summary: p.summary || "",
-          detailedDescription: p.summary || "",
+          detailedDescription: p.detailedDescription || p.summary || "",
           outcomesSummary: p.outcomes || "Field verified community impact.",
           outcomesMetrics: [
             { label: "Audit Status", value: p.status || "Audited" },
-            { label: "Attached Records", value: `${p.photoCount || 4} Photos · ${p.pdfCount || 1} Report` },
+            { label: "Attached Records", value: `${p.photoCount || 0} Photos · ${p.pdfCount || 0} Report` },
           ],
-          partners: p.partnerNames || ["Ajeromi-Ifelodun Ward Council"],
-          coverImage: "/images/ajegunle-solar-dusk.jpg",
-          coverCaption: `${p.title} · ${p.location}`,
-          gallery: [
-            { src: "/images/ajegunle-solar-dusk.jpg", caption: "Field site overview." },
-            { src: "/images/ajegunle-lux-check.jpg", caption: "Photometric audit verification." },
-          ],
-          photoCount: p.photoCount || 4,
-          pdfCount: p.pdfCount || 1,
+          partners: p.partnerNames || ["SANEF Community Council"],
+          coverImage: p.coverImage || "/images/sanef-logo.png",
+          coverCaption: p.coverCaption || `${p.title} · ${p.location}`,
+          gallery: Array.isArray(p.gallery) ? p.gallery : [],
+          videos: Array.isArray(p.videos) ? p.videos : [],
+          photoCount: p.photoCount ?? (Array.isArray(p.gallery) ? p.gallery.length : 0),
+          pdfCount: p.pdfCount ?? (Array.isArray(p.reports) ? p.reports.length : 0),
           reports: p.reports || [],
           featured: Boolean(p.featured),
         }));

@@ -78,8 +78,14 @@ export async function POST(req: Request) {
                 : typeof body.partnerNames === "string"
                 ? body.partnerNames.split(",").map((s: string) => s.trim()).filter(Boolean)
                 : ["SANEF Community Council"],
-              photoCount: Number(body.photoCount ?? 4),
-              pdfCount: Number(body.pdfCount ?? 1),
+              photoCount: Number(body.photoCount ?? (Array.isArray(body.gallery) ? body.gallery.length : 0)),
+              pdfCount: Number(body.pdfCount ?? (Array.isArray(body.reports) ? body.reports.length : 0)),
+              detailedDescription: body.detailedDescription || body.summary || "",
+              coverImage: body.coverImage || null,
+              coverCaption: body.coverCaption || null,
+              gallery: Array.isArray(body.gallery) ? body.gallery : [],
+              videos: Array.isArray(body.videos) ? body.videos : [],
+              reports: Array.isArray(body.reports) ? body.reports : [],
             },
           })
           .select()

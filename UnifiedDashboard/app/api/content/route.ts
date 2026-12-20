@@ -43,7 +43,13 @@ export async function GET(req: Request) {
                 status: row.status || "Published",
                 featured: Boolean(row.is_featured),
                 summary: row.summary || "",
+                detailedDescription: ed.detailedDescription || row.detailed_description || row.summary || "",
                 outcomes: row.detailed_description || "Verified community safety intervention.",
+                coverImage: ed.coverImage || null,
+                coverCaption: ed.coverCaption || null,
+                gallery: Array.isArray(ed.gallery) ? ed.gallery : [],
+                videos: Array.isArray(ed.videos) ? ed.videos : [],
+                reports: Array.isArray(ed.reports) ? ed.reports : [],
               };
             });
             return NextResponse.json({ success: true, data: mapped }, { headers: corsHeaders });

@@ -15,7 +15,7 @@ const TYPES = [
 ] as const;
 
 export default function PartnershipsPage() {
-  const [partnersList, setPartnersList] = useState<PartnerProfile[]>(SANEF_PARTNERS);
+  const [partnersList, setPartnersList] = useState<PartnerProfile[]>([]);
   const [activeType, setActiveType] = useState<string>("All");
 
   useEffect(() => {
@@ -25,7 +25,7 @@ export default function PartnershipsPage() {
         const res = await fetch(`${dashboardApi}/api/content?type=partnerships`, { cache: "no-store" });
         if (res.ok) {
           const json = await res.json();
-          if (json.success && json.data && json.data.length > 0) {
+          if (json.success && Array.isArray(json.data)) {
             const mapped = json.data.map((p: any) => ({
               slug: p.slug || (p.partnerName ? p.partnerName.toLowerCase().replace(/[^a-z0-9]+/g, "-") : "partner"),
               name: p.partnerName || p.name,

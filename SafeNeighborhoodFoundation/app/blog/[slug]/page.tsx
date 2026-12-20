@@ -67,7 +67,7 @@ export default function BlogArticlePage() {
             {article.title}
           </h1>
           <p className="mt-4 text-[14px] text-[#57534E]">
-            By <strong className="text-[#1C1917]">{article.author}</strong> — {article.authorRole}
+            By <strong className="text-[#1C1917]">{article.author}</strong> · {article.authorRole}
           </p>
         </header>
 
@@ -85,9 +85,24 @@ export default function BlogArticlePage() {
         </figure>
 
         <div className="mt-8 space-y-6 text-[16px] leading-[1.8] text-[#1C1917]">
-          {article.body.map((para, idx) => (
-            <p key={idx}>{para}</p>
-          ))}
+          {article.body.map((para, idx) => {
+            const imgMatch = para.trim().match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+            if (imgMatch) {
+              return (
+                <figure key={idx} className="my-6 overflow-hidden rounded-[10px] border border-[#E7E5E4] bg-white">
+                  <div className="aspect-[16/10] bg-[#E7E5E4]">
+                    <img src={imgMatch[2]} alt={imgMatch[1] || article.title} className="h-full w-full object-cover" />
+                  </div>
+                  {imgMatch[1] && (
+                    <figcaption className="border-t border-[#E7E5E4] px-4 py-2.5 text-[12px] text-[#57534E]">
+                      {imgMatch[1]}
+                    </figcaption>
+                  )}
+                </figure>
+              );
+            }
+            return <p key={idx}>{para}</p>;
+          })}
         </div>
 
         <div className="mt-12 rounded-[10px] border border-[#E7E5E4] bg-white p-6 sm:p-8">

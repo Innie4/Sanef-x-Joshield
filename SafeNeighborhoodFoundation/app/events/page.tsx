@@ -5,7 +5,7 @@ import { MapPin, CheckCircle2 } from "lucide-react";
 import { SANEF_EVENTS, getDashboardApiUrl, type CommunityEvent } from "@/lib/data";
 
 export default function EventsPage() {
-  const [eventsList, setEventsList] = useState<CommunityEvent[]>(SANEF_EVENTS);
+  const [eventsList, setEventsList] = useState<CommunityEvent[]>([]);
   const [filter, setFilter] = useState<"All" | "Upcoming" | "Past">("All");
   const [registeredIds, setRegisteredIds] = useState<string[]>([]);
 
@@ -16,7 +16,7 @@ export default function EventsPage() {
         const res = await fetch(`${dashboardApi}/api/content?type=events&org=org-sanef`, { cache: "no-store" });
         if (res.ok) {
           const json = await res.json();
-          if (json.success && json.data && json.data.length > 0) {
+          if (json.success && Array.isArray(json.data)) {
             const mapped: CommunityEvent[] = json.data.map((e: any) => {
               const d = e.date ? new Date(e.date) : new Date();
               const day = e.date ? e.date.split("-")[2] || "15" : "15";

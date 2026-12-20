@@ -8,7 +8,7 @@ import { SANEF_BLOG_POSTS, getLiveBlogPosts, type BlogArticle } from "@/lib/data
 export default function BlogPage() {
   const [posts, setPosts] = useState<BlogArticle[]>([]);
   const [category, setCategory] = useState("All");
-  const categories = ["All", "Field Evidence", "School Safety", "Youth Mediation"];
+  const categories = ["All", ...Array.from(new Set(posts.map((p) => p.category)))];
 
   useEffect(() => {
     getLiveBlogPosts().then((live) => {

@@ -20,7 +20,7 @@ function PortfolioArchiveContent() {
   const searchParams = useSearchParams();
   const initialSlug = searchParams.get("project");
 
-  const [projectsList, setProjectsList] = useState<SANEFProjectRecord[]>(SANEF_PROJECTS);
+  const [projectsList, setProjectsList] = useState<SANEFProjectRecord[]>([]);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(initialSlug);
   const [category, setCategory] = useState<string>("All");
   const [year, setYear] = useState<string>("All");
@@ -35,13 +35,13 @@ function PortfolioArchiveContent() {
         const res = await fetch(`${dashboardApi}/api/content?type=projects`, { cache: "no-store" });
         if (res.ok) {
           const json = await res.json();
-          if (json.success && json.data && json.data.length > 0) {
+          if (json.success && Array.isArray(json.data)) {
             const mapped = json.data.map((p: any) => ({
               slug: p.slug || (p.title ? p.title.toLowerCase().replace(/[^a-z0-9]+/g, "-") : "project"),
               refId: p.referenceCode || p.refId || `SAN-PRJ-2026-0${p.id.substring(0, 3)}`,
               title: p.title,
-              category: p.category || "Solar Corridors",
-              location: p.location || "Lagos, Nigeria",
+              category: p.category || "Justice Sector Reform",
+              location: p.location || "Akwa Ibom State, Nigeria",
               date: p.date || "2026",
               year: p.year || "2026",
               summary: p.summary || "",
@@ -49,32 +49,36 @@ function PortfolioArchiveContent() {
               outcomesSummary: p.outcomes || p.outcomesSummary || "Field verified community impact.",
               outcomesMetrics: p.outcomesMetrics || [
                 { label: "Audit Status", value: p.status || "Audited" },
-                { label: "Attached Records", value: `${p.photoCount || 4} Photos · ${p.pdfCount || 1} Report` },
+                { label: "Attached Records", value: `${p.photoCount ?? (p.gallery?.length || 0)} Photos · ${p.pdfCount ?? (p.reports?.length || 0)} Report` },
               ],
-              partners: p.partners || p.partnerNames || ["Ajeromi-Ifelodun Ward Council"],
-              coverImage: p.coverImage || "/images/ajegunle-solar-dusk.jpg",
-              coverCaption: `${p.title} · ${p.location}`,
-              gallery: p.gallery || [
-                { src: "/images/ajegunle-solar-dusk.jpg", caption: "Field site overview." },
-                { src: "/images/ajegunle-lux-check.jpg", caption: "Photometric audit verification." },
-              ],
-              photoCount: p.photoCount || 4,
-              pdfCount: p.pdfCount || 1,
-              reports: p.reports || [],
+              partners: p.partners || p.partnerNames || ["SANEF Working Group"],
+              coverImage: p.coverImage || "/images/sanef-logo.png",
+              coverCaption: p.coverCaption || `${p.title} · ${p.location}`,
+              gallery: Array.isArray(p.gallery) ? p.gallery : [],
+              videos: Array.isArray(p.videos) ? p.videos : [],
+              photoCount: p.photoCount ?? (Array.isArray(p.gallery) ? p.gallery.length : 0),
+              pdfCount: p.pdfCount ?? (Array.isArray(p.reports) ? p.reports.length : 0),
+              reports: Array.isArray(p.reports) ? p.reports : [],
               featured: Boolean(p.featured),
             }));
             setProjectsList(mapped);
           }
         }
       } catch (e) {
-        // Fall back to SANEF_PROJECTS
+        // Leave empty on network error
       }
     }
     loadProjects();
   }, []);
 
-  const categories = ["All", "Solar Corridors", "Youth Mediation", "School Safety", "Community Watch"];
-  const years = ["All", "2026", "2025"];
+  const categories = useMemo(
+    () => ["All", ...Array.from(new Set(projectsList.map((p) => p.category)))],
+    [projectsList]
+  );
+  const years = useMemo(
+    () => ["All", ...Array.from(new Set(projectsList.map((p) => p.year)))],
+    [projectsList]
+  );
   const allPartners = useMemo(
     () => ["All", ...Array.from(new Set(projectsList.flatMap((p) => p.partners)))],
     [projectsList]
@@ -314,7 +318,7 @@ function PortfolioArchiveContent() {
             <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {activeProject.gallery.map((item) => (
                 <figure
-                  key={item.caption}
+                  key={item.src}
                   className="overflow-hidden rounded-[10px] border border-[#E7E5E4] bg-white"
                 >
                   <div className="aspect-[4/3] overflow-hidden bg-[#E7E5E4]">
@@ -330,6 +334,30 @@ function PortfolioArchiveContent() {
                 </figure>
               ))}
             </div>
+
+            {activeProject.videos && activeProject.videos.length > 0 && (
+              <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+                {activeProject.videos.map((vid) => (
+                  <figure
+                    key={vid.src}
+                    className="overflow-hidden rounded-[10px] border border-[#E7E5E4] bg-[#1C1917] text-white"
+                  >
+                    <div className="aspect-[16/9] bg-black">
+                      <video
+                        controls
+                        playsInline
+                        preload="metadata"
+                        src={vid.src}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                    <figcaption className="border-t border-white/10 px-4 py-3 text-[12px] text-[#D6D3D1]">
+                      {vid.caption}
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            )}
           </section>
         </div>
       </div>
