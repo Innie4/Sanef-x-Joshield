@@ -22,16 +22,14 @@ export async function GET() {
       if (supabase) {
         const { data, error } = await supabase
           .from("pages")
-          .select("body_content")
+          .select("content_json")
           .eq("organization_id", SANEF_ORG_UUID)
           .eq("slug", "/organogram")
           .maybeSingle();
 
-        if (!error && data?.body_content) {
-          const parsed = JSON.parse(data.body_content);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            return NextResponse.json({ success: true, nodes: parsed }, { headers: corsHeaders });
-          }
+        const savedNodes = data?.content_json?.nodes;
+        if (!error && Array.isArray(savedNodes) && savedNodes.length > 0) {
+          return NextResponse.json({ success: true, nodes: savedNodes }, { headers: corsHeaders });
         }
       }
     } catch (e) {
@@ -57,7 +55,6 @@ export async function PUT(req: Request) {
       if (supabase) {
         const today = new Date().toISOString().slice(0, 10);
         const nowIso = new Date().toISOString();
-        const serialized = JSON.stringify(nodes);
 
         const { data: existing } = await supabase
           .from("pages")
@@ -70,7 +67,7 @@ export async function PUT(req: Request) {
           const { error } = await supabase
             .from("pages")
             .update({
-              body_content: serialized,
+              content_json: { nodes },
               last_updated: today,
               updated_at: nowIso,
               editor: body.editor || "Admin Desk",
@@ -85,7 +82,7 @@ export async function PUT(req: Request) {
             slug: "/organogram",
             title: "SANEF Interactive Organogram",
             hero_headline: "Organogram of Safe Neighbourhood Foundation (SANEF)",
-            body_content: serialized,
+            content_json: { nodes },
             status: "Published",
             last_updated: today,
             editor: body.editor || "Admin Desk",

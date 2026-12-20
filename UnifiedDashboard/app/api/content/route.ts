@@ -214,15 +214,13 @@ export async function GET(req: Request) {
         } else if (type === "organogram") {
           const { data, error } = await supabase
             .from("pages")
-            .select("body_content")
+            .select("content_json")
             .eq("organization_id", SANEF_ORG_UUID)
             .eq("slug", "/organogram")
             .maybeSingle();
-          if (!error && data?.body_content) {
-            const parsed = JSON.parse(data.body_content);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-              return NextResponse.json({ success: true, data: parsed }, { headers: corsHeaders });
-            }
+          const savedNodes = data?.content_json?.nodes;
+          if (!error && Array.isArray(savedNodes) && savedNodes.length > 0) {
+            return NextResponse.json({ success: true, data: savedNodes }, { headers: corsHeaders });
           }
           return NextResponse.json({ success: true, data: DEFAULT_SANEF_ORGANOGRAM }, { headers: corsHeaders });
         }
