@@ -48,6 +48,7 @@ import {
 } from "@fluentui/react-icons";
 import SlideOverDrawer from "./SlideOverDrawer";
 import EntityEditModal, { ModalConfig, EntityType } from "./EntityEditModal";
+import { DEFAULT_SANEF_ORGANOGRAM, type OrganogramNode } from "@/lib/organogram-defaults";
 import {
   ORGANIZATIONS,
   CURRENT_USER,
@@ -268,6 +269,10 @@ export default function DashboardShell() {
   const [enquiries, setEnquiries] = useState<EnquiryRecord[]>(() => db.getEnquiries());
   const [mediaAssets, setMediaAssets] = useState<MediaAsset[]>(() => db.getMediaAssets());
   const [platformUsers, setPlatformUsers] = useState<PlatformUser[]>(PLATFORM_USERS);
+  const [organogramNodes, setOrganogramNodes] = useState<OrganogramNode[]>(DEFAULT_SANEF_ORGANOGRAM);
+  const [editingOrgNode, setEditingOrgNode] = useState<OrganogramNode | null>(null);
+  const [uploadingOrgHeadshot, setUploadingOrgHeadshot] = useState(false);
+  const [savingOrgNode, setSavingOrgNode] = useState(false);
   const [modalConfig, setModalConfig] = useState<ModalConfig | null>(null);
   const [activities, setActivities] = useState(ACTIVITY_LOGS);
 
@@ -289,6 +294,7 @@ export default function DashboardShell() {
           medRes,
           mktRes,
           recRes,
+          orgRes,
         ] = await Promise.all([
           fetch("/api/admin/projects", { cache: "no-store" }),
           fetch("/api/admin/partnerships", { cache: "no-store" }),
@@ -303,6 +309,7 @@ export default function DashboardShell() {
           fetch("/api/admin/media", { cache: "no-store" }),
           fetch("/api/admin/marketplace", { cache: "no-store" }),
           fetch("/api/admin/recruitment", { cache: "no-store" }),
+          fetch("/api/admin/organogram", { cache: "no-store" }),
         ]);
 
         if (!active) return;
@@ -321,6 +328,7 @@ export default function DashboardShell() {
           medJson,
           mktJson,
           recJson,
+          orgJson,
         ] = await Promise.all([
           projRes.json().catch(() => null),
           partRes.json().catch(() => null),
@@ -335,6 +343,7 @@ export default function DashboardShell() {
           medRes.json().catch(() => null),
           mktRes.json().catch(() => null),
           recRes.json().catch(() => null),
+          orgRes.json().catch(() => null),
         ]);
 
         if (!active) return;
@@ -352,6 +361,7 @@ export default function DashboardShell() {
         if (medJson?.success && Array.isArray(medJson.media)) setMediaAssets(medJson.media);
         if (mktJson?.success && Array.isArray(mktJson.requests)) setRequests(mktJson.requests);
         if (recJson?.success && Array.isArray(recJson.applications)) setApplications(recJson.applications);
+        if (orgJson?.success && Array.isArray(orgJson.nodes)) setOrganogramNodes(orgJson.nodes);
       } catch (err) {
         console.error("Dashboard hydration error:", err);
       }
@@ -805,6 +815,7 @@ export default function DashboardShell() {
       return [
         { id: "overview", label: "Overview", icon: LayoutDashboard },
         { id: "pages", label: "Pages / CMS", icon: FileText },
+        { id: "organogram", label: "Organogram", icon: Users },
         { id: "blog", label: "Blog", icon: Newspaper },
         { id: "projects", label: "Projects & Evidence", icon: FolderArchive, badge: sanefProjects.length },
         { id: "partnerships", label: "Partnerships", icon: Handshake },
@@ -2448,6 +2459,227 @@ export default function DashboardShell() {
                     </table>
                   </div>
                 </div>
+              </div>
+            )}
+
+            {activeModule === "organogram" && (
+              <div className="space-y-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                  <div>
+                    <p className="font-mono text-[12px] text-[#71717A]">
+                      SANEF Leadership & Governance Structure · /about
+                    </p>
+                    <h1 className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-[#09090B]">
+                      Interactive Organogram Nodes
+                    </h1>
+                  </div>
+                  <p className="text-[12px] text-[#71717A]">
+                    Click any role to update its headshot and modal description on the SANEF About page.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {organogramNodes.map((node) => (
+                    <div
+                      key={node.id}
+                      className="flex flex-col justify-between rounded-[6px] border border-[#E4E4E7] bg-white p-4 shadow-xs"
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-3">
+                            <img
+                              src={node.headshotUrl || "/images/sanef-logo.png"}
+                              alt={node.holderName}
+                              className="h-12 w-12 rounded-full border border-[#E4E4E7] object-cover bg-[#F4F4F5]"
+                            />
+                            <div>
+                              <span
+                                className="inline-block rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white"
+                                style={{ backgroundColor: node.accentColor }}
+                              >
+                                {node.tier}
+                              </span>
+                              <h3 className="mt-1 text-[14px] font-semibold text-[#09090B]">
+                                {node.roleTitle}
+                              </h3>
+                            </div>
+                          </div>
+                        </div>
+                        <p className="mt-3 text-[12px] font-medium text-[#18181B]">
+                          {node.holderName}
+                        </p>
+                        <p className="mt-1.5 line-clamp-3 text-[12px] leading-relaxed text-[#71717A]">
+                          {node.description}
+                        </p>
+                      </div>
+                      <div className="mt-4 border-t border-[#E4E4E7] pt-3">
+                        <button
+                          type="button"
+                          onClick={() => setEditingOrgNode({ ...node })}
+                          className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-1.5 text-[12px] font-medium text-[#09090B] hover:bg-[#F4F4F5]"
+                        >
+                          <Edit className="h-3.5 w-3.5 text-[#2563EB]" />
+                          Edit Headshot & Bio
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {editingOrgNode && (
+                  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+                    <div className="w-full max-w-[520px] rounded-[8px] border border-[#E4E4E7] bg-white p-6 shadow-xl">
+                      <div className="flex items-start justify-between gap-4 border-b border-[#E4E4E7] pb-3">
+                        <div>
+                          <p className="font-mono text-[11px] uppercase tracking-wider text-[#71717A]">
+                            EDIT ORGANOGRAM NODE
+                          </p>
+                          <h3 className="mt-0.5 text-[16px] font-semibold text-[#09090B]">
+                            {editingOrgNode.roleTitle}
+                          </h3>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setEditingOrgNode(null)}
+                          className="rounded p-1 text-[#71717A] hover:bg-[#F4F4F5]"
+                          aria-label="Close organogram editor"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+
+                      <form
+                        className="mt-4 space-y-4"
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          setSavingOrgNode(true);
+                          try {
+                            const updated = organogramNodes.map((n) =>
+                              n.id === editingOrgNode.id ? editingOrgNode : n
+                            );
+                            const res = await fetch("/api/admin/organogram", {
+                              method: "PUT",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                nodes: updated,
+                                editor: activePersona === "super_admin" ? "Inimfon Udoh" : "Jane Okonkwo",
+                              }),
+                            });
+                            if (!res.ok) throw new Error("Failed to save organogram node");
+                            setOrganogramNodes(updated);
+                            setEditingOrgNode(null);
+                            showToast(`Updated ${editingOrgNode.roleTitle} on SANEF About page`);
+                          } catch {
+                            showToast("Could not save organogram changes");
+                          } finally {
+                            setSavingOrgNode(false);
+                          }
+                        }}
+                      >
+                        <div className="flex items-center gap-4">
+                          <img
+                            src={editingOrgNode.headshotUrl || "/images/sanef-logo.png"}
+                            alt={editingOrgNode.holderName}
+                            className="h-16 w-16 rounded-full border border-[#E4E4E7] object-cover bg-[#F4F4F5]"
+                          />
+                          <div className="flex-1 space-y-1.5">
+                            <label className="block text-[12px] font-medium text-[#18181B]">
+                              Upload Headshot (PNG / JPG)
+                            </label>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              disabled={uploadingOrgHeadshot}
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                if (!file) return;
+                                setUploadingOrgHeadshot(true);
+                                try {
+                                  const fd = new FormData();
+                                  fd.append("file", file);
+                                  fd.append("organizationId", "org-sanef");
+                                  const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
+                                  const json = await res.json();
+                                  if (json?.success && json.url) {
+                                    setEditingOrgNode((prev) =>
+                                      prev ? { ...prev, headshotUrl: json.url } : prev
+                                    );
+                                    showToast("Headshot uploaded to storage");
+                                  }
+                                } finally {
+                                  setUploadingOrgHeadshot(false);
+                                }
+                              }}
+                              className="block w-full text-[12px] text-[#52525B]"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-[12px] font-medium text-[#18181B]">
+                            Headshot Image URL
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={editingOrgNode.headshotUrl}
+                            onChange={(e) =>
+                              setEditingOrgNode({ ...editingOrgNode, headshotUrl: e.target.value })
+                            }
+                            className="mt-1 w-full rounded-[5px] border border-[#E4E4E7] px-3 py-2 text-[13px] text-[#09090B]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[12px] font-medium text-[#18181B]">
+                            Officer / Lead Name
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={editingOrgNode.holderName}
+                            onChange={(e) =>
+                              setEditingOrgNode({ ...editingOrgNode, holderName: e.target.value })
+                            }
+                            className="mt-1 w-full rounded-[5px] border border-[#E4E4E7] px-3 py-2 text-[13px] text-[#09090B]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[12px] font-medium text-[#18181B]">
+                            Brief Description (Shown in About Page Modal)
+                          </label>
+                          <textarea
+                            rows={4}
+                            required
+                            value={editingOrgNode.description}
+                            onChange={(e) =>
+                              setEditingOrgNode({ ...editingOrgNode, description: e.target.value })
+                            }
+                            className="mt-1 w-full rounded-[5px] border border-[#E4E4E7] px-3 py-2 text-[13px] text-[#09090B]"
+                          />
+                        </div>
+
+                        <div className="flex justify-end gap-2 border-t border-[#E4E4E7] pt-3">
+                          <button
+                            type="button"
+                            onClick={() => setEditingOrgNode(null)}
+                            className="rounded-[5px] border border-[#E4E4E7] px-4 py-2 text-[12px] font-medium text-[#52525B] hover:bg-[#F4F4F5]"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="submit"
+                            disabled={savingOrgNode || uploadingOrgHeadshot}
+                            className="rounded-[5px] bg-[#18181B] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#27272A] disabled:opacity-50"
+                          >
+                            {savingOrgNode ? "Saving..." : "Save Changes"}
+                          </button>
+                        </div>
+                      </form>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 

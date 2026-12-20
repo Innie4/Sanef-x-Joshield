@@ -49,35 +49,41 @@ export default function ContactPage() {
               Contact SANEF
             </h1>
             <p className="mt-4 text-[15px] leading-relaxed text-[#57534E]">
-              Reach our field desk for municipal lighting surveys, institutional partnership
-              proposals, press verification, or evidence dataset citations.
+              Reach our Uyo Secretariat for community safety interventions, ACJL & governance
+              partnerships, institutional enquiries, or field evidence citations.
             </p>
 
             <div className="mt-8 space-y-4 rounded-[10px] border border-[#E7E5E4] bg-white p-6">
               <div className="flex items-start gap-3">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#1B4332]" />
                 <div>
-                  <p className="text-[13px] font-semibold text-[#1C1917]">Lagos Secretariat</p>
-                  <p className="text-[13px] text-[#57534E]">14 Herbert Macaulay Way, Yaba, Lagos</p>
+                  <p className="text-[13px] font-semibold text-[#1C1917]">Uyo Secretariat</p>
+                  <p className="text-[13px] text-[#57534E]">
+                    Plot 51, G line, Ewet Housing Estate, Uyo, Akwa Ibom State, Nigeria
+                  </p>
                 </div>
               </div>
               <div className="flex items-start gap-3 border-t border-[#E7E5E4] pt-4">
                 <Phone className="mt-0.5 h-4 w-4 shrink-0 text-[#1B4332]" />
                 <div>
                   <p className="text-[13px] font-semibold text-[#1C1917]">Phone & WhatsApp Desk</p>
-                  <p className="font-mono text-[13px] text-[#57534E]">+234 809 441 2200</p>
+                  <p className="font-mono text-[13px] text-[#57534E]">
+                    08023315687 · 08100601997
+                  </p>
                 </div>
               </div>
               <div className="flex items-start gap-3 border-t border-[#E7E5E4] pt-4">
                 <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#1B4332]" />
                 <div>
-                  <p className="text-[13px] font-semibold text-[#1C1917]">Secretariat Email</p>
-                  <p className="font-mono text-[13px] text-[#57534E]">secretariat@sanefoundation.org.ng</p>
+                  <p className="text-[13px] font-semibold text-[#1C1917]">Secretariat Email & Web</p>
+                  <p className="font-mono text-[13px] text-[#57534E]">
+                    info@sanefo.org · www.sanefo.org
+                  </p>
                 </div>
               </div>
               <div className="flex flex-wrap gap-3 border-t border-[#E7E5E4] pt-4">
                 <a
-                  href="https://wa.me/2348094412200"
+                  href="https://wa.me/2348023315687"
                   target="_blank"
                   rel="noreferrer"
                   className="rounded-full bg-[#1B4332] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#143326]"
@@ -85,12 +91,20 @@ export default function ContactPage() {
                   Message on WhatsApp
                 </a>
                 <a
-                  href="https://facebook.com"
+                  href="https://www.facebook.com/p/Safe-Neighbourhood-Foundation-61576257290870"
                   target="_blank"
                   rel="noreferrer"
                   className="rounded-full border border-[#E7E5E4] bg-[#FAF8F5] px-4 py-2 text-[12px] font-semibold text-[#1C1917] hover:border-[#1B4332]"
                 >
                   Facebook Page
+                </a>
+                <a
+                  href="https://www.linkedin.com/in/safe-neighbourhood-foundation-03b7b3317"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-full border border-[#E7E5E4] bg-[#FAF8F5] px-4 py-2 text-[12px] font-semibold text-[#1C1917] hover:border-[#1B4332]"
+                >
+                  LinkedIn
                 </a>
               </div>
             </div>

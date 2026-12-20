@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/data-store";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
-import { orgIdToUuid, uuidToOrgId } from "@/lib/supabase-helpers";
+import { orgIdToUuid, SANEF_ORG_UUID, uuidToOrgId } from "@/lib/supabase-helpers";
+import { DEFAULT_SANEF_ORGANOGRAM } from "@/lib/organogram-defaults";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -210,11 +211,28 @@ export async function GET(req: Request) {
             }));
             return NextResponse.json({ success: true, data: mapped }, { headers: corsHeaders });
           }
+        } else if (type === "organogram") {
+          const { data, error } = await supabase
+            .from("pages")
+            .select("body_content")
+            .eq("organization_id", SANEF_ORG_UUID)
+            .eq("slug", "/organogram")
+            .maybeSingle();
+          if (!error && data?.body_content) {
+            const parsed = JSON.parse(data.body_content);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              return NextResponse.json({ success: true, data: parsed }, { headers: corsHeaders });
+            }
+          }
+          return NextResponse.json({ success: true, data: DEFAULT_SANEF_ORGANOGRAM }, { headers: corsHeaders });
         }
       }
     }
 
     // 2. Fall back to live in-memory repository
+    if (type === "organogram") {
+      return NextResponse.json({ success: true, data: DEFAULT_SANEF_ORGANOGRAM }, { headers: corsHeaders });
+    }
     if (type === "projects") {
       return NextResponse.json({ success: true, data: db.getSANEFProjects() }, { headers: corsHeaders });
     }

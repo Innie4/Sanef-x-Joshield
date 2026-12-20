@@ -8,9 +8,12 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
 export const metadata: Metadata = {
-  title: "Safe Neighborhood Foundation (SANEF) — Community Safety & Verified Impact",
+  title: "Safe Neighbourhood Foundation (SANEF) — Community Safety, Governance & Peacebuilding",
   description:
-    "Documentary evidence archive, public infrastructure programmes, and community partnerships led by Safe Neighborhood Foundation (SANEF).",
+    "Safe Neighbourhood Foundation (SANEF) is a Nigerian NGO advancing community safety, accountable governance, justice sector reform (ACJL), and peacebuilding across Akwa Ibom State and the Niger Delta.",
+  icons: {
+    icon: "/images/sanef-logo.png",
+  },
 };
 
 export default function RootLayout({

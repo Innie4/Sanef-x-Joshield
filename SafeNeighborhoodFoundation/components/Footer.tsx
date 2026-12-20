@@ -9,28 +9,23 @@ export default function Footer() {
           {/* Mission Blurb */}
           <div className="md:col-span-5">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-[#1B4332] text-[#FAF8F5]">
-                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                  <path
-                    d="M10 2.5L16.5 6.25V13.75L10 17.5L3.5 13.75V6.25L10 2.5Z"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                  />
-                  <circle cx="10" cy="10" r="2.6" fill="#C85A32" />
-                </svg>
-              </span>
+              <img
+                src="/images/sanef-logo.png"
+                alt="Safe Neighbourhood Foundation (SANEF) logo"
+                className="h-9 w-9 rounded-full object-cover"
+              />
               <span className="font-serif text-[20px] font-semibold text-[#1C1917]">
-                Safe Neighborhood Foundation (SANEF)
+                Safe Neighbourhood Foundation (SANEF)
               </span>
             </div>
             <p className="mt-4 max-w-[400px] text-[14px] leading-relaxed text-[#57534E]">
-              An independent community safety NGO partnering with residents, municipal councils, and
-              civic funders to build lit walkways, safe school routes, and youth mediation benches—documented
-              openly through verified field evidence.
+              A Nigerian non-governmental organization advancing community safety, peaceful
+              coexistence, accountable governance, and justice sector reform across Akwa Ibom State
+              and the Niger Delta region.
             </p>
             <div className="mt-5 flex flex-wrap gap-3 text-[13px] font-medium text-[#1B4332]">
               <a
-                href="https://wa.me/2348094412200"
+                href="https://wa.me/2348023315687"
                 target="_blank"
                 rel="noreferrer"
                 className="underline underline-offset-4 hover:text-[#C85A32]"
@@ -39,7 +34,7 @@ export default function Footer() {
               </a>
               <span className="text-[#D6D3D1]">·</span>
               <a
-                href="https://facebook.com"
+                href="https://www.facebook.com/p/Safe-Neighbourhood-Foundation-61576257290870"
                 target="_blank"
                 rel="noreferrer"
                 className="underline underline-offset-4 hover:text-[#C85A32]"
@@ -48,10 +43,19 @@ export default function Footer() {
               </a>
               <span className="text-[#D6D3D1]">·</span>
               <a
-                href="mailto:secretariat@sanefoundation.org.ng"
+                href="https://www.linkedin.com/in/safe-neighbourhood-foundation-03b7b3317"
+                target="_blank"
+                rel="noreferrer"
                 className="underline underline-offset-4 hover:text-[#C85A32]"
               >
-                secretariat@sanefoundation.org.ng
+                LinkedIn
+              </a>
+              <span className="text-[#D6D3D1]">·</span>
+              <a
+                href="mailto:info@sanefo.org"
+                className="underline underline-offset-4 hover:text-[#C85A32]"
+              >
+                info@sanefo.org
               </a>
             </div>
           </div>
@@ -81,14 +85,14 @@ export default function Footer() {
               <li><Link href="/contact" className="hover:text-[#1B4332]">Contact & Ward Enquiries</Link></li>
             </ul>
             <p className="mt-4 text-[13px] text-[#57534E]">
-              14 Herbert Macaulay Way, Yaba, Lagos ·{" "}
-              <span className="whitespace-nowrap font-mono">+234 809 441 2200</span>
+              Plot 51, G line, Ewet Housing Estate, Uyo, Akwa Ibom State, Nigeria ·{" "}
+              <span className="whitespace-nowrap font-mono">08023315687</span>
             </p>
           </div>
         </div>
 
         <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-[#E7E5E4] pt-6 text-[13px] text-[#57534E] sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} Safe Neighborhood Foundation (SANEF). All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Safe Neighbourhood Foundation (SANEF). All rights reserved.</p>
           <div className="flex flex-wrap gap-5">
             <Link href="/about#governance" className="hover:text-[#1C1917]">Safeguarding Policy</Link>
             <Link href="/about#governance" className="hover:text-[#1C1917]">Privacy & Data Notice</Link>

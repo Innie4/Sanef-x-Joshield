@@ -22,31 +22,19 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-[#E7E5E4] bg-[#FAF8F5]">
       <div className="mx-auto flex h-[72px] max-w-[1200px] items-center justify-between px-4 sm:px-6 lg:px-8">
-        {/* Left: SANEF wordmark + simple geometric emblem */}
+        {/* Left: SANEF logo + wordmark */}
         <Link href="/" className="flex items-center gap-3 group">
-          <span className="flex h-9 w-9 items-center justify-center rounded-[8px] bg-[#1B4332] text-[#FAF8F5]">
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 20 20"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-            >
-              <path
-                d="M10 2.5L16.5 6.25V13.75L10 17.5L3.5 13.75V6.25L10 2.5Z"
-                stroke="currentColor"
-                strokeWidth="1.6"
-              />
-              <circle cx="10" cy="10" r="2.6" fill="#C85A32" />
-            </svg>
-          </span>
+          <img
+            src="/images/sanef-logo.png"
+            alt="Safe Neighbourhood Foundation (SANEF) logo"
+            className="h-10 w-10 rounded-full object-cover shadow-xs"
+          />
           <div className="leading-none">
             <span className="block font-serif text-[20px] font-semibold tracking-[-0.02em] text-[#1C1917]">
               SANEF
             </span>
             <span className="mt-0.5 hidden text-[12px] font-medium text-[#57534E] sm:block">
-              Safe Neighborhood Foundation
+              Safe Neighbourhood Foundation
             </span>
           </div>
         </Link>

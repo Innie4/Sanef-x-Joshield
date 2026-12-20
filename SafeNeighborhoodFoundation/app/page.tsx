@@ -86,23 +86,23 @@ export default function HomePage() {
         </h1>
 
         <div className="mt-10 flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
-          <p className="max-w-[420px] text-[18px] leading-[1.5] text-[#57534E]">
-            We light school routes, train youth mediators and connect local watch teams in Lagos
-            and Kaduna.
+          <p className="max-w-[480px] text-[18px] leading-[1.5] text-[#57534E]">
+            Advancing community safety, accountable governance, and justice sector reform (ACJL)
+            across Akwa Ibom State and the Niger Delta region.
           </p>
           <div className="flex flex-wrap gap-3">
             <Link
               href="/donate"
               className="inline-flex items-center gap-2 rounded-full bg-[#1B4332] px-7 py-3.5 text-[15px] font-semibold text-[#FAF8F5] hover:bg-[#143326]"
             >
-              Donate
+              Partner & Donate
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              href="/portfolio"
+              href="/about#organogram"
               className="inline-flex items-center rounded-full border border-[#1C1917]/20 px-7 py-3.5 text-[15px] font-semibold hover:border-[#1B4332] hover:text-[#1B4332]"
             >
-              See our work
+              About SANEF & Organogram
             </Link>
           </div>
         </div>
