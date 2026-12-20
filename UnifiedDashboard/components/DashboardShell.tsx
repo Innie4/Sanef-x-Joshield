@@ -242,39 +242,27 @@ export default function DashboardShell() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [activePersona, setActivePersona] = useState<"super_admin" | "shared_jane">("super_admin");
 
-  const [applications, setApplications] = useState<JobApplication[]>(() =>
-    db.getJobApplications("org-jossyshield")
-  );
-  const [talentPool, setTalentPool] = useState<TalentPoolProfile[]>(() =>
-    db.getTalentPool("org-jossyshield")
-  );
-  const [requests, setRequests] = useState<MarketplaceRequest[]>(() =>
-    db.getMarketplaceRequests("org-jossyshield")
-  );
-  const [sanefProjects, setSanefProjects] = useState<SANEFProject[]>(() =>
-    db.getSANEFProjects()
-  );
-  const [partnerships, setPartnerships] = useState<SANEFPartnership[]>(() =>
-    db.getSANEFPartnerships()
-  );
-  const [events, setEvents] = useState<EventRecord[]>(() => db.getEvents());
-  const [services, setServices] = useState<ServiceOfferingRecord[]>(() => db.getServices());
-  const [vacancies, setVacancies] = useState<VacancyRecord[]>(() => db.getVacancies());
-  const [testimonials, setTestimonials] = useState<TestimonialRecord[]>(() =>
-    db.getTestimonials()
-  );
-  const [blogPosts, setBlogPosts] = useState<BlogPost[]>(() => db.getBlogPosts());
-  const [cmsPages, setCmsPages] = useState<CMSPage[]>(() => db.getCMSPages());
-  const [donations, setDonations] = useState<DonationRecord[]>(() => db.getDonations());
-  const [enquiries, setEnquiries] = useState<EnquiryRecord[]>(() => db.getEnquiries());
-  const [mediaAssets, setMediaAssets] = useState<MediaAsset[]>(() => db.getMediaAssets());
+  const [applications, setApplications] = useState<JobApplication[]>([]);
+  const [talentPool, setTalentPool] = useState<TalentPoolProfile[]>([]);
+  const [requests, setRequests] = useState<MarketplaceRequest[]>([]);
+  const [sanefProjects, setSanefProjects] = useState<SANEFProject[]>([]);
+  const [partnerships, setPartnerships] = useState<SANEFPartnership[]>([]);
+  const [events, setEvents] = useState<EventRecord[]>([]);
+  const [services, setServices] = useState<ServiceOfferingRecord[]>([]);
+  const [vacancies, setVacancies] = useState<VacancyRecord[]>([]);
+  const [testimonials, setTestimonials] = useState<TestimonialRecord[]>([]);
+  const [blogPosts, setBlogPosts] = useState<BlogPost[]>([]);
+  const [cmsPages, setCmsPages] = useState<CMSPage[]>([]);
+  const [donations, setDonations] = useState<DonationRecord[]>([]);
+  const [enquiries, setEnquiries] = useState<EnquiryRecord[]>([]);
+  const [mediaAssets, setMediaAssets] = useState<MediaAsset[]>([]);
   const [platformUsers, setPlatformUsers] = useState<PlatformUser[]>(PLATFORM_USERS);
   const [organogramNodes, setOrganogramNodes] = useState<OrganogramNode[]>(DEFAULT_SANEF_ORGANOGRAM);
   const [editingOrgNode, setEditingOrgNode] = useState<OrganogramNode | null>(null);
   const [uploadingOrgHeadshot, setUploadingOrgHeadshot] = useState(false);
   const [savingOrgNode, setSavingOrgNode] = useState(false);
   const [modalConfig, setModalConfig] = useState<ModalConfig | null>(null);
-  const [activities, setActivities] = useState(ACTIVITY_LOGS);
+  const [activities, setActivities] = useState<typeof ACTIVITY_LOGS>([]);
 
   useEffect(() => {
     let active = true;
@@ -361,6 +349,7 @@ export default function DashboardShell() {
         if (medJson?.success && Array.isArray(medJson.media)) setMediaAssets(medJson.media);
         if (mktJson?.success && Array.isArray(mktJson.requests)) setRequests(mktJson.requests);
         if (recJson?.success && Array.isArray(recJson.applications)) setApplications(recJson.applications);
+        if (recJson?.success && Array.isArray(recJson.talentPool)) setTalentPool(recJson.talentPool);
         if (orgJson?.success && Array.isArray(orgJson.nodes)) setOrganogramNodes(orgJson.nodes);
       } catch (err) {
         console.error("Dashboard hydration error:", err);

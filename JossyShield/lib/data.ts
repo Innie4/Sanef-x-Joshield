@@ -242,19 +242,16 @@ export async function getLiveServices(): Promise<ServicePillar[]> {
     const res = await fetch(`${dashboardApi}/api/content?type=services`, { cache: "no-store" });
     if (res.ok) {
       const json = await res.json();
-      if (json.success && json.data && json.data.length > 0) {
+      if (json.success && Array.isArray(json.data)) {
         // Return pillars updated with live services
         return SERVICE_PILLARS.map((p) => {
           const matching = json.data.filter((s: any) =>
             s.pillar.toLowerCase().includes(p.key) || s.category === p.key
           );
-          if (matching.length > 0) {
-            return {
-              ...p,
-              scopes: matching.map((m: any) => m.name || m.title),
-            };
-          }
-          return p;
+          return {
+            ...p,
+            scopes: matching.map((m: any) => m.name || m.title),
+          };
         });
       }
     }
@@ -270,7 +267,7 @@ export async function getLiveVacancies(): Promise<SecurityVacancy[]> {
     const res = await fetch(`${dashboardApi}/api/content?type=vacancies`, { cache: "no-store" });
     if (res.ok) {
       const json = await res.json();
-      if (json.success && json.data && json.data.length > 0) {
+      if (json.success && Array.isArray(json.data)) {
         return json.data.map((v: any) => ({
           id: v.id,
           refId: v.refId || `JS-VAC-${v.id.substring(0, 4)}`,
@@ -297,7 +294,7 @@ export async function getLiveTestimonials(): Promise<ClientTestimonial[]> {
     const res = await fetch(`${dashboardApi}/api/content?type=testimonials`, { cache: "no-store" });
     if (res.ok) {
       const json = await res.json();
-      if (json.success && json.data && json.data.length > 0) {
+      if (json.success && Array.isArray(json.data)) {
         return json.data.map((t: any) => ({
           id: t.id,
           quote: t.quote,

@@ -621,7 +621,7 @@ export async function getLiveProjects(): Promise<SANEFProjectRecord[]> {
     const res = await fetch(`${dashboardApi}/api/content?type=projects`, { cache: "no-store" });
     if (res.ok) {
       const json = await res.json();
-      if (json.success && json.data && json.data.length > 0) {
+      if (json.success && Array.isArray(json.data)) {
         return json.data.map((p: any) => ({
           slug: p.title ? p.title.toLowerCase().replace(/[^a-z0-9]+/g, "-") : "community-project",
           refId: p.referenceCode || `SAN-PRJ-2026-0${p.id.substring(0, 3)}`,
@@ -663,7 +663,7 @@ export async function getLivePartners(): Promise<PartnerProfile[]> {
     const res = await fetch(`${dashboardApi}/api/content?type=partnerships`, { cache: "no-store" });
     if (res.ok) {
       const json = await res.json();
-      if (json.success && json.data && json.data.length > 0) {
+      if (json.success && Array.isArray(json.data)) {
         return json.data.map((p: any) => ({
           slug: p.partnerName ? p.partnerName.toLowerCase().replace(/[^a-z0-9]+/g, "-") : "partner",
           name: p.partnerName,
@@ -745,7 +745,7 @@ export async function getLiveEvents(): Promise<CommunityEvent[]> {
     const res = await fetch(`${dashboardApi}/api/content?type=events&org=org-sanef`, { cache: "no-store" });
     if (res.ok) {
       const json = await res.json();
-      if (json.success && json.data && json.data.length > 0) {
+      if (json.success && Array.isArray(json.data)) {
         return json.data.map((e: any) => {
           const parts = (e.date || "28 Nov 2026").split(" ");
           return {
@@ -776,7 +776,7 @@ export async function getLiveVacancies(): Promise<SANEFVacancy[]> {
     const res = await fetch(`${dashboardApi}/api/content?type=vacancies&org=org-sanef`, { cache: "no-store" });
     if (res.ok) {
       const json = await res.json();
-      if (json.success && json.data && json.data.length > 0) {
+      if (json.success && Array.isArray(json.data)) {
         return json.data.map((v: any) => ({
           id: v.id,
           refId: v.refId || "SAN-VAC-01",

@@ -25,13 +25,13 @@ export async function GET(req: Request) {
             ? "22222222-2222-2222-2222-222222222222"
             : "11111111-1111-1111-1111-111111111111";
 
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from("job_applications")
           .select("*")
           .eq("organization_id", orgUuid)
           .order("created_at", { ascending: false });
 
-        if (data && data.length > 0) {
+        if (!error && Array.isArray(data)) {
           const stageMap: Record<string, string> = {
             new: "New Application",
             new_application: "New Application",
@@ -103,7 +103,7 @@ export async function GET(req: Request) {
           return NextResponse.json({
             success: true,
             applications: mapped,
-            talentPool: db.getTalentPool(orgId),
+            talentPool: mapped.filter((a: any) => a.inTalentPool),
           }, { headers: corsHeaders });
         }
       }

@@ -30,8 +30,8 @@ const NUMBERS = [
 ];
 
 export default function HomePage() {
-  const [projects, setProjects] = useState<SANEFProjectRecord[]>(SANEF_PROJECTS.slice(0, 3));
-  const [partners, setPartners] = useState<PartnerProfile[]>(SANEF_PARTNERS);
+  const [projects, setProjects] = useState<SANEFProjectRecord[]>([]);
+  const [partners, setPartners] = useState<PartnerProfile[]>([]);
   const [heroMedia, setHeroMedia] = useState<any | null>(null);
   const [reelVideo, setReelVideo] = useState<any | null>(null);
   const [fieldAudio, setFieldAudio] = useState<any | null>(null);
@@ -41,9 +41,9 @@ export default function HomePage() {
   useEffect(() => {
     async function load() {
       const p = await getLiveProjects();
-      if (p.length > 0) setProjects(p.slice(0, 3));
+      setProjects(p.slice(0, 3));
       const parts = await getLivePartners();
-      if (parts.length > 0) setPartners(parts);
+      setPartners(parts);
 
       // Load live media placements
       const hero = await getLiveMediaAssets("Home Hero Documentary");

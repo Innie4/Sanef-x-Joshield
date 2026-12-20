@@ -31,7 +31,7 @@ export async function GET(req: Request) {
           .eq("organization_id", orgUuid)
           .order("created_at", { ascending: false });
 
-        if (data && data.length > 0) {
+        if (!error && Array.isArray(data)) {
           const statusMap: Record<string, string> = {
             new: "New",
             in_review: "Under Review",
