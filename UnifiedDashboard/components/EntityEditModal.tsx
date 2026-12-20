@@ -50,6 +50,7 @@ export default function EntityEditModal({
 }: EntityEditModalProps) {
   const [formData, setFormData] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -180,6 +181,37 @@ export default function EntityEditModal({
 
   const handleChange = (field: string, val: any) => {
     setFormData((prev) => ({ ...prev, [field]: val }));
+  };
+
+  const handleFileUpload = async (file: File, target: "media" | "blogCover") => {
+    setUploading(true);
+    setError(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("org", formData.organizationId || config.defaultOrgId || "org-sanef");
+      const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "File upload failed");
+      }
+      if (target === "blogCover") {
+        handleChange("coverImage", data.url);
+      } else {
+        handleChange("url", data.url);
+        handleChange("fileName", data.fileName);
+        handleChange("fileSize", data.fileSize);
+        handleChange("format", data.format);
+        handleChange("type", data.type);
+        if (!formData.title) {
+          handleChange("title", data.fileName.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "));
+        }
+      }
+    } catch (err: any) {
+      setError(err?.message || "Upload failed");
+    } finally {
+      setUploading(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -742,7 +774,7 @@ export default function EntityEditModal({
 
               <div>
                 <label className="block text-[12px] font-medium text-[#71717A]">Cover Image URL</label>
-                <div className="mt-1 flex gap-2">
+                <div className="mt-1 flex items-center gap-2">
                   <input
                     type="text"
                     value={formData.coverImage || ""}
@@ -750,6 +782,19 @@ export default function EntityEditModal({
                     className="flex-1 rounded-[4px] border border-[#E4E4E7] px-3 py-2 text-[12px] font-mono text-[#09090B] focus:border-[#2563EB] focus:outline-none"
                     placeholder="/images/ajegunle-solar-dusk.jpg or https://..."
                   />
+                  <label className="cursor-pointer rounded-[4px] border border-[#E4E4E7] bg-[#F4F4F5] px-2.5 py-2 text-[12px] font-medium text-[#09090B] hover:bg-[#E4E4E7] whitespace-nowrap">
+                    {uploading ? "Uploading..." : "Upload File"}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="hidden"
+                      disabled={uploading}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) handleFileUpload(f, "blogCover");
+                      }}
+                    />
+                  </label>
                   {formData.coverImage && (
                     <div className="h-9 w-12 overflow-hidden rounded border border-[#E4E4E7] bg-neutral-100 flex-shrink-0">
                       <img src={formData.coverImage} alt="Cover preview" className="h-full w-full object-cover" />
@@ -1170,6 +1215,25 @@ export default function EntityEditModal({
                     className="mt-1 w-full rounded-[4px] border border-[#E4E4E7] px-3 py-2 text-[13px] text-[#09090B] focus:border-[#2563EB] focus:outline-none"
                     placeholder="e.g. 18.5 MB"
                   />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[12px] font-medium text-[#71717A]">Upload File from Device (PNG, JPG, MP4, MP3, PDF)</label>
+                <div className="mt-1 flex items-center gap-2">
+                  <label className="flex flex-1 cursor-pointer items-center justify-center rounded-[4px] border border-dashed border-[#2563EB]/50 bg-[#EFF6FF]/60 px-3 py-2.5 text-[12px] font-medium text-[#1D4ED8] hover:bg-[#EFF6FF]">
+                    {uploading ? "Uploading to Supabase Storage..." : "Choose Picture, Video, Audio, or PDF File"}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,audio/mpeg,audio/mp3,audio/wav,application/pdf"
+                      className="hidden"
+                      disabled={uploading}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) handleFileUpload(f, "media");
+                      }}
+                    />
+                  </label>
                 </div>
               </div>
 

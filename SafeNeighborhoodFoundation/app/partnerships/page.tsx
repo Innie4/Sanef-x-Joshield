@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { ArrowUpRight, FileText, Globe } from "lucide-react";
 import PartnerMark from "@/components/PartnerMark";
-import { SANEF_PARTNERS, type PartnerProfile } from "@/lib/data";
+import { SANEF_PARTNERS, getDashboardApiUrl, type PartnerProfile } from "@/lib/data";
 
 const TYPES = [
   "All",
@@ -21,8 +21,8 @@ export default function PartnershipsPage() {
   useEffect(() => {
     async function loadPartners() {
       try {
-        const dashboardApi = process.env.NEXT_PUBLIC_DASHBOARD_API_URL || "http://localhost:3000";
-        const res = await fetch(`${dashboardApi}/api/content?type=partnerships`);
+        const dashboardApi = getDashboardApiUrl();
+        const res = await fetch(`${dashboardApi}/api/content?type=partnerships`, { cache: "no-store" });
         if (res.ok) {
           const json = await res.json();
           if (json.success && json.data && json.data.length > 0) {

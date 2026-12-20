@@ -1,37 +1,37 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/data-store";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+import { orgIdToUuid, uuidToOrgId } from "@/lib/supabase-helpers";
+
+function mapEventRow(row: any) {
+  return {
+    id: row.id,
+    organizationId: uuidToOrgId(row.organization_id),
+    refId: `SAN-EVT-${String(row.id).slice(0, 4).toUpperCase()}`,
+    title: row.title,
+    date: row.event_date ? String(row.event_date).split("T")[0] : "2026-12-01",
+    location: row.location,
+    type: row.status === "Completed" ? "Past" : "Upcoming",
+    registrations: 45,
+    status: row.status || "Published",
+  };
+}
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
-  const orgId = searchParams.get("organizationId");
+  const orgId = searchParams.get("organizationId") || searchParams.get("org");
 
   if (isSupabaseConfigured()) {
     try {
       const supabase = getSupabaseAdmin();
       if (supabase) {
-        let query = supabase.from("events").select("*");
+        let query = supabase.from("events").select("*").order("created_at", { ascending: false });
         if (orgId) {
-          const orgUuid =
-            orgId === "org-sanef"
-              ? "22222222-2222-2222-2222-222222222222"
-              : "11111111-1111-1111-1111-111111111111";
-          query = query.eq("organization_id", orgUuid);
+          query = query.eq("organization_id", orgIdToUuid(orgId));
         }
-        const { data } = await query;
-        if (data && data.length > 0) {
-          const mapped = data.map((row: any) => ({
-            id: row.id,
-            organizationId: orgId || "org-sanef",
-            refId: `SAN-EVT-0${row.id.substring(0, 4)}`,
-            title: row.title,
-            date: row.event_date ? row.event_date.split("T")[0] : "2026-12-01",
-            location: row.location,
-            type: "Upcoming",
-            registrations: 45,
-            status: row.status === "upcoming" ? "Published" : "Completed",
-          }));
-          return NextResponse.json({ success: true, events: mapped });
+        const { data, error } = await query;
+        if (!error && data) {
+          return NextResponse.json({ success: true, events: data.map(mapEventRow) });
         }
       }
     } catch (e) {
@@ -50,23 +50,27 @@ export async function POST(req: Request) {
     const body = await req.json();
 
     if (isSupabaseConfigured()) {
-      try {
-        const supabase = getSupabaseAdmin();
-        if (supabase) {
-          await supabase.from("events").insert({
-            organization_id:
-              body.organizationId === "org-sanef"
-                ? "22222222-2222-2222-2222-222222222222"
-                : "11111111-1111-1111-1111-111111111111",
+      const supabase = getSupabaseAdmin();
+      if (supabase) {
+        const { data, error } = await supabase
+          .from("events")
+          .insert({
+            organization_id: orgIdToUuid(body.organizationId || "org-sanef"),
             title: body.title,
             description: body.description || body.title,
             event_date: new Date(body.date || Date.now()).toISOString(),
-            location: body.location,
-            status: "upcoming",
-          });
+            location: body.location || "Lagos, Nigeria",
+            status: body.status || "Published",
+          })
+          .select()
+          .single();
+
+        if (!error && data) {
+          return NextResponse.json({ success: true, event: mapEventRow(data) });
         }
-      } catch (e) {
-        console.error("Error creating event in Supabase:", e);
+        if (error) {
+          return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+        }
       }
     }
 
@@ -82,20 +86,27 @@ export async function PUT(req: Request) {
     const { id, ...updates } = await req.json();
 
     if (isSupabaseConfigured()) {
-      try {
-        const supabase = getSupabaseAdmin();
-        if (supabase) {
-          await supabase
-            .from("events")
-            .update({
-              title: updates.title,
-              location: updates.location,
-              event_date: updates.date ? new Date(updates.date).toISOString() : undefined,
-            })
-            .eq("id", id);
+      const supabase = getSupabaseAdmin();
+      if (supabase) {
+        const patch: Record<string, any> = {};
+        if (updates.title !== undefined) patch.title = updates.title;
+        if (updates.location !== undefined) patch.location = updates.location;
+        if (updates.date !== undefined) patch.event_date = new Date(updates.date).toISOString();
+        if (updates.status !== undefined) patch.status = updates.status;
+
+        const { data, error } = await supabase
+          .from("events")
+          .update(patch)
+          .eq("id", id)
+          .select()
+          .single();
+
+        if (!error && data) {
+          return NextResponse.json({ success: true, event: mapEventRow(data) });
         }
-      } catch (e) {
-        console.error("Error updating event in Supabase:", e);
+        if (error) {
+          return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+        }
       }
     }
 
@@ -115,13 +126,11 @@ export async function DELETE(req: Request) {
     }
 
     if (isSupabaseConfigured()) {
-      try {
-        const supabase = getSupabaseAdmin();
-        if (supabase) {
-          await supabase.from("events").delete().eq("id", id);
-        }
-      } catch (e) {
-        console.error("Error deleting event in Supabase:", e);
+      const supabase = getSupabaseAdmin();
+      if (supabase) {
+        const { error } = await supabase.from("events").delete().eq("id", id);
+        if (!error) return NextResponse.json({ success: true, deleted: true });
+        return NextResponse.json({ success: false, error: error.message }, { status: 400 });
       }
     }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   LayoutDashboard,
   FileText,
@@ -271,6 +271,97 @@ export default function DashboardShell() {
   const [modalConfig, setModalConfig] = useState<ModalConfig | null>(null);
   const [activities, setActivities] = useState(ACTIVITY_LOGS);
 
+  useEffect(() => {
+    let active = true;
+    const hydrate = async () => {
+      try {
+        const [
+          projRes,
+          partRes,
+          evtRes,
+          svcRes,
+          jobRes,
+          tstRes,
+          blgRes,
+          pgRes,
+          donRes,
+          enqRes,
+          medRes,
+          mktRes,
+          recRes,
+        ] = await Promise.all([
+          fetch("/api/admin/projects", { cache: "no-store" }),
+          fetch("/api/admin/partnerships", { cache: "no-store" }),
+          fetch("/api/admin/events", { cache: "no-store" }),
+          fetch("/api/admin/services", { cache: "no-store" }),
+          fetch("/api/admin/jobs", { cache: "no-store" }),
+          fetch("/api/admin/testimonials", { cache: "no-store" }),
+          fetch("/api/admin/blogs", { cache: "no-store" }),
+          fetch("/api/admin/pages", { cache: "no-store" }),
+          fetch("/api/admin/donations", { cache: "no-store" }),
+          fetch("/api/admin/enquiries", { cache: "no-store" }),
+          fetch("/api/admin/media", { cache: "no-store" }),
+          fetch("/api/admin/marketplace", { cache: "no-store" }),
+          fetch("/api/admin/recruitment", { cache: "no-store" }),
+        ]);
+
+        if (!active) return;
+
+        const [
+          projJson,
+          partJson,
+          evtJson,
+          svcJson,
+          jobJson,
+          tstJson,
+          blgJson,
+          pgJson,
+          donJson,
+          enqJson,
+          medJson,
+          mktJson,
+          recJson,
+        ] = await Promise.all([
+          projRes.json().catch(() => null),
+          partRes.json().catch(() => null),
+          evtRes.json().catch(() => null),
+          svcRes.json().catch(() => null),
+          jobRes.json().catch(() => null),
+          tstRes.json().catch(() => null),
+          blgRes.json().catch(() => null),
+          pgRes.json().catch(() => null),
+          donRes.json().catch(() => null),
+          enqRes.json().catch(() => null),
+          medRes.json().catch(() => null),
+          mktRes.json().catch(() => null),
+          recRes.json().catch(() => null),
+        ]);
+
+        if (!active) return;
+
+        if (projJson?.success && Array.isArray(projJson.projects)) setSanefProjects(projJson.projects);
+        if (partJson?.success && Array.isArray(partJson.partnerships)) setPartnerships(partJson.partnerships);
+        if (evtJson?.success && Array.isArray(evtJson.events)) setEvents(evtJson.events);
+        if (svcJson?.success && Array.isArray(svcJson.services)) setServices(svcJson.services);
+        if (jobJson?.success && Array.isArray(jobJson.vacancies)) setVacancies(jobJson.vacancies);
+        if (tstJson?.success && Array.isArray(tstJson.testimonials)) setTestimonials(tstJson.testimonials);
+        if (blgJson?.success && Array.isArray(blgJson.posts)) setBlogPosts(blgJson.posts);
+        if (pgJson?.success && Array.isArray(pgJson.pages)) setCmsPages(pgJson.pages);
+        if (donJson?.success && Array.isArray(donJson.donations)) setDonations(donJson.donations);
+        if (enqJson?.success && Array.isArray(enqJson.enquiries)) setEnquiries(enqJson.enquiries);
+        if (medJson?.success && Array.isArray(medJson.media)) setMediaAssets(medJson.media);
+        if (mktJson?.success && Array.isArray(mktJson.requests)) setRequests(mktJson.requests);
+        if (recJson?.success && Array.isArray(recJson.applications)) setApplications(recJson.applications);
+      } catch (err) {
+        console.error("Dashboard hydration error:", err);
+      }
+    };
+    hydrate();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const handleSaveEntity = async (type: EntityType, mode: "create" | "edit", formData: any) => {
     try {
       if (type === "project") {
@@ -316,25 +407,26 @@ export default function DashboardShell() {
           showToast(`Updated partner ${formData.partnerName}`);
         }
       } else if (type === "event") {
+        const payload = { ...formData, organizationId: formData.organizationId || activeOrgId };
         if (mode === "create") {
           const res = await fetch("/api/admin/events", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(formData),
+            body: JSON.stringify(payload),
           });
           const json = await res.json();
-          const item = json.event || db.createEvent(formData);
+          const item = json.event || db.createEvent(payload);
           setEvents((prev) => [item, ...prev]);
           showToast(`Created event ${item.title}`);
         } else {
           await fetch("/api/admin/events", {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(formData),
+            body: JSON.stringify(payload),
           });
-          db.updateEvent(formData.id, formData);
-          setEvents((prev) => prev.map((e) => (e.id === formData.id ? { ...e, ...formData } : e)));
-          showToast(`Updated event ${formData.title}`);
+          db.updateEvent(payload.id, payload);
+          setEvents((prev) => prev.map((e) => (e.id === payload.id ? { ...e, ...payload } : e)));
+          showToast(`Updated event ${payload.title}`);
         }
       } else if (type === "service") {
         if (mode === "create") {
@@ -358,25 +450,26 @@ export default function DashboardShell() {
           showToast(`Updated service ${formData.name}`);
         }
       } else if (type === "vacancy") {
+        const payload = { ...formData, organizationId: formData.organizationId || activeOrgId };
         if (mode === "create") {
           const res = await fetch("/api/admin/jobs", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(formData),
+            body: JSON.stringify(payload),
           });
           const json = await res.json();
-          const item = json.vacancy || db.createVacancy(formData);
+          const item = json.vacancy || db.createVacancy(payload);
           setVacancies((prev) => [item, ...prev]);
           showToast(`Created vacancy ${item.title}`);
         } else {
           await fetch("/api/admin/jobs", {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(formData),
+            body: JSON.stringify(payload),
           });
-          db.updateVacancy(formData.id, formData);
-          setVacancies((prev) => prev.map((v) => (v.id === formData.id ? { ...v, ...formData } : v)));
-          showToast(`Updated vacancy ${formData.title}`);
+          db.updateVacancy(payload.id, payload);
+          setVacancies((prev) => prev.map((v) => (v.id === payload.id ? { ...v, ...payload } : v)));
+          showToast(`Updated vacancy ${payload.title}`);
         }
       } else if (type === "testimonial") {
         if (mode === "create") {

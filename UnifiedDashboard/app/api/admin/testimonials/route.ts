@@ -1,37 +1,37 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/data-store";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+import { JOSSY_ORG_UUID, orgIdToUuid, uuidToOrgId } from "@/lib/supabase-helpers";
+
+function mapTestimonialRow(row: any) {
+  return {
+    id: row.id,
+    organizationId: uuidToOrgId(row.organization_id),
+    refId: `JS-TST-${String(row.id).slice(0, 4).toUpperCase()}`,
+    clientName: row.client_name,
+    organisation: row.client_title || "Commercial Client",
+    category: "Security Services",
+    quote: row.quote,
+    approvedDate: row.created_at ? String(row.created_at).slice(0, 10) : "2026-11-20",
+    status: row.is_approved ? "Approved" : "Pending Review",
+  };
+}
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
-  const orgId = searchParams.get("organizationId");
+  const orgId = searchParams.get("organizationId") || searchParams.get("org");
 
   if (isSupabaseConfigured()) {
     try {
       const supabase = getSupabaseAdmin();
       if (supabase) {
-        let query = supabase.from("testimonials").select("*");
+        let query = supabase.from("testimonials").select("*").order("created_at", { ascending: false });
         if (orgId) {
-          const orgUuid =
-            orgId === "org-sanef"
-              ? "22222222-2222-2222-2222-222222222222"
-              : "11111111-1111-1111-1111-111111111111";
-          query = query.eq("organization_id", orgUuid);
+          query = query.eq("organization_id", orgIdToUuid(orgId));
         }
-        const { data } = await query;
-        if (data && data.length > 0) {
-          const mapped = data.map((row: any) => ({
-            id: row.id,
-            organizationId: orgId || "org-jossyshield",
-            refId: `JS-TST-0${row.id.substring(0, 2)}`,
-            clientName: row.client_name,
-            organisation: row.client_title || "Commercial Client",
-            category: "Security Services",
-            quote: row.quote,
-            approvedDate: "2026-11-20",
-            status: row.is_approved ? "Approved" : "Pending Review",
-          }));
-          return NextResponse.json({ success: true, testimonials: mapped });
+        const { data, error } = await query;
+        if (!error && data) {
+          return NextResponse.json({ success: true, testimonials: data.map(mapTestimonialRow) });
         }
       }
     } catch (e) {
@@ -50,20 +50,27 @@ export async function POST(req: Request) {
     const body = await req.json();
 
     if (isSupabaseConfigured()) {
-      try {
-        const supabase = getSupabaseAdmin();
-        if (supabase) {
-          await supabase.from("testimonials").insert({
-            organization_id: "11111111-1111-1111-1111-111111111111", // JossyShield
+      const supabase = getSupabaseAdmin();
+      if (supabase) {
+        const { data, error } = await supabase
+          .from("testimonials")
+          .insert({
+            organization_id: JOSSY_ORG_UUID,
             client_name: body.clientName,
-            client_title: body.organisation,
+            client_title: body.organisation || "Commercial Client",
             quote: body.quote,
             rating: 5,
-            is_approved: true,
-          });
+            is_approved: body.status !== "Pending Review",
+          })
+          .select()
+          .single();
+
+        if (!error && data) {
+          return NextResponse.json({ success: true, testimonial: mapTestimonialRow(data) });
         }
-      } catch (e) {
-        console.error("Error creating testimonial in Supabase:", e);
+        if (error) {
+          return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+        }
       }
     }
 
@@ -79,20 +86,27 @@ export async function PUT(req: Request) {
     const { id, ...updates } = await req.json();
 
     if (isSupabaseConfigured()) {
-      try {
-        const supabase = getSupabaseAdmin();
-        if (supabase) {
-          await supabase
-            .from("testimonials")
-            .update({
-              client_name: updates.clientName,
-              client_title: updates.organisation,
-              quote: updates.quote,
-            })
-            .eq("id", id);
+      const supabase = getSupabaseAdmin();
+      if (supabase) {
+        const patch: Record<string, any> = {};
+        if (updates.clientName !== undefined) patch.client_name = updates.clientName;
+        if (updates.organisation !== undefined) patch.client_title = updates.organisation;
+        if (updates.quote !== undefined) patch.quote = updates.quote;
+        if (updates.status !== undefined) patch.is_approved = updates.status === "Approved";
+
+        const { data, error } = await supabase
+          .from("testimonials")
+          .update(patch)
+          .eq("id", id)
+          .select()
+          .single();
+
+        if (!error && data) {
+          return NextResponse.json({ success: true, testimonial: mapTestimonialRow(data) });
         }
-      } catch (e) {
-        console.error("Error updating testimonial in Supabase:", e);
+        if (error) {
+          return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+        }
       }
     }
 
@@ -112,13 +126,11 @@ export async function DELETE(req: Request) {
     }
 
     if (isSupabaseConfigured()) {
-      try {
-        const supabase = getSupabaseAdmin();
-        if (supabase) {
-          await supabase.from("testimonials").delete().eq("id", id);
-        }
-      } catch (e) {
-        console.error("Error deleting testimonial in Supabase:", e);
+      const supabase = getSupabaseAdmin();
+      if (supabase) {
+        const { error } = await supabase.from("testimonials").delete().eq("id", id);
+        if (!error) return NextResponse.json({ success: true, deleted: true });
+        return NextResponse.json({ success: false, error: error.message }, { status: 400 });
       }
     }
 

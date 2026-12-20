@@ -1,41 +1,42 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/data-store";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+import { JOSSY_ORG_UUID, orgIdToUuid, uuidToOrgId } from "@/lib/supabase-helpers";
+
+function mapServiceRow(row: any) {
+  const pillar =
+    row.category === "consultancy"
+      ? "Consultancy"
+      : row.category === "training"
+      ? "Training"
+      : "Security Services";
+  return {
+    id: row.id,
+    organizationId: uuidToOrgId(row.organization_id),
+    code: `JS-${row.category === "consultancy" ? "CON" : row.category === "training" ? "TRN" : "SEC"}-${String(row.id).slice(0, 3).toUpperCase()}`,
+    pillar,
+    name: row.title,
+    slaStandard: row.description || "Standard Shift Protocol",
+    activeClients: 8,
+    status: row.is_active ? "Published" : "Draft",
+  };
+}
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
-  const orgId = searchParams.get("organizationId");
+  const orgId = searchParams.get("organizationId") || searchParams.get("org");
 
   if (isSupabaseConfigured()) {
     try {
       const supabase = getSupabaseAdmin();
       if (supabase) {
-        let query = supabase.from("services").select("*");
+        let query = supabase.from("services").select("*").order("created_at", { ascending: false });
         if (orgId) {
-          const orgUuid =
-            orgId === "org-sanef"
-              ? "22222222-2222-2222-2222-222222222222"
-              : "11111111-1111-1111-1111-111111111111";
-          query = query.eq("organization_id", orgUuid);
+          query = query.eq("organization_id", orgIdToUuid(orgId));
         }
-        const { data } = await query;
-        if (data && data.length > 0) {
-          const mapped = data.map((row: any) => ({
-            id: row.id,
-            organizationId: orgId || "org-jossyshield",
-            code: `JS-${row.category === "security" ? "SEC" : row.category === "consultancy" ? "CON" : "TRN"}-0${row.id.substring(0, 2)}`,
-            pillar:
-              row.category === "security"
-                ? "Security Services"
-                : row.category === "consultancy"
-                ? "Consultancy"
-                : "Training",
-            name: row.title,
-            slaStandard: "Standard Shift Protocol",
-            activeClients: 8,
-            status: row.is_active ? "Published" : "Draft",
-          }));
-          return NextResponse.json({ success: true, services: mapped });
+        const { data, error } = await query;
+        if (!error && data) {
+          return NextResponse.json({ success: true, services: data.map(mapServiceRow) });
         }
       }
     } catch (e) {
@@ -54,11 +55,12 @@ export async function POST(req: Request) {
     const body = await req.json();
 
     if (isSupabaseConfigured()) {
-      try {
-        const supabase = getSupabaseAdmin();
-        if (supabase) {
-          await supabase.from("services").insert({
-            organization_id: "11111111-1111-1111-1111-111111111111", // JossyShield
+      const supabase = getSupabaseAdmin();
+      if (supabase) {
+        const { data, error } = await supabase
+          .from("services")
+          .insert({
+            organization_id: JOSSY_ORG_UUID,
             category:
               body.pillar === "Consultancy"
                 ? "consultancy"
@@ -67,12 +69,18 @@ export async function POST(req: Request) {
                 : "security",
             title: body.name,
             description: body.slaStandard || body.name,
-            scope: body.scope || body.name,
-            is_active: true,
-          });
+            scope: body.scope || body.slaStandard || body.name,
+            is_active: body.status !== "Draft",
+          })
+          .select()
+          .single();
+
+        if (!error && data) {
+          return NextResponse.json({ success: true, service: mapServiceRow(data) });
         }
-      } catch (e) {
-        console.error("Error creating service in Supabase:", e);
+        if (error) {
+          return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+        }
       }
     }
 
@@ -88,25 +96,34 @@ export async function PUT(req: Request) {
     const { id, ...updates } = await req.json();
 
     if (isSupabaseConfigured()) {
-      try {
-        const supabase = getSupabaseAdmin();
-        if (supabase) {
-          await supabase
-            .from("services")
-            .update({
-              title: updates.name,
-              category:
-                updates.pillar === "Consultancy"
-                  ? "consultancy"
-                  : updates.pillar === "Training"
-                  ? "training"
-                  : "security",
-              description: updates.slaStandard,
-            })
-            .eq("id", id);
+      const supabase = getSupabaseAdmin();
+      if (supabase) {
+        const patch: Record<string, any> = {};
+        if (updates.name !== undefined) patch.title = updates.name;
+        if (updates.slaStandard !== undefined) patch.description = updates.slaStandard;
+        if (updates.pillar !== undefined) {
+          patch.category =
+            updates.pillar === "Consultancy"
+              ? "consultancy"
+              : updates.pillar === "Training"
+              ? "training"
+              : "security";
         }
-      } catch (e) {
-        console.error("Error updating service in Supabase:", e);
+        if (updates.status !== undefined) patch.is_active = updates.status !== "Draft";
+
+        const { data, error } = await supabase
+          .from("services")
+          .update(patch)
+          .eq("id", id)
+          .select()
+          .single();
+
+        if (!error && data) {
+          return NextResponse.json({ success: true, service: mapServiceRow(data) });
+        }
+        if (error) {
+          return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+        }
       }
     }
 
@@ -126,13 +143,11 @@ export async function DELETE(req: Request) {
     }
 
     if (isSupabaseConfigured()) {
-      try {
-        const supabase = getSupabaseAdmin();
-        if (supabase) {
-          await supabase.from("services").delete().eq("id", id);
-        }
-      } catch (e) {
-        console.error("Error deleting service in Supabase:", e);
+      const supabase = getSupabaseAdmin();
+      if (supabase) {
+        const { error } = await supabase.from("services").delete().eq("id", id);
+        if (!error) return NextResponse.json({ success: true, deleted: true });
+        return NextResponse.json({ success: false, error: error.message }, { status: 400 });
       }
     }
 

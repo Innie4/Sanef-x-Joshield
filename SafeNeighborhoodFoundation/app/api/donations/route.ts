@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+import { getDashboardApiUrl } from "@/lib/data";
 
 export async function POST(req: Request) {
   try {
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
     }
 
     // Forward to Unified Dashboard API
-    const dashboardApi = process.env.NEXT_PUBLIC_DASHBOARD_API_URL || "http://localhost:3000";
+    const dashboardApi = getDashboardApiUrl();
     try {
       await fetch(`${dashboardApi}/api/admin/donations`, {
         method: "POST",

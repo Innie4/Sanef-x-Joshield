@@ -1,31 +1,42 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/data-store";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+import { SANEF_ORG_UUID } from "@/lib/supabase-helpers";
+
+function mapProjectRow(row: any) {
+  const ed = row.evidence_data || {};
+  const year = row.project_date ? String(row.project_date).slice(0, 4) : "2026";
+  return {
+    id: row.id,
+    organizationId: "org-sanef" as const,
+    referenceCode: ed.referenceCode || `SAN-PRJ-${year}-${String(row.id).slice(0, 3).toUpperCase()}`,
+    title: row.title,
+    category: row.category || "Solar Infrastructure",
+    location: row.location || "Lagos, Nigeria",
+    date: ed.dateLabel || row.project_date || "2026",
+    year,
+    partnerNames: Array.isArray(ed.partnerNames) ? ed.partnerNames : ["SANEF Community Council"],
+    photoCount: Number(ed.photosCount ?? ed.photoCount ?? 4),
+    pdfCount: Number(ed.pdfReportsCount ?? ed.pdfCount ?? 1),
+    status: row.status === "published" ? "Published" : row.status === "draft" ? "Draft" : row.status === "archived" ? "Archived" : (row.status || "Published"),
+    featured: Boolean(row.is_featured),
+    summary: row.summary || "",
+    outcomes: row.detailed_description || ed.outcomes || "Verified community safety intervention.",
+  };
+}
 
 export async function GET() {
   if (isSupabaseConfigured()) {
     try {
       const supabase = getSupabaseAdmin();
       if (supabase) {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from("projects")
           .select("*")
-          .order("project_date", { ascending: false });
+          .order("created_at", { ascending: false });
 
-        if (data && data.length > 0) {
-          const mapped = data.map((row: any) => ({
-            id: row.id,
-            title: row.title,
-            summary: row.summary,
-            location: row.location,
-            category: row.category,
-            projectDate: row.project_date,
-            status: row.status,
-            photosCount: row.evidence_data?.photosCount || 4,
-            pdfReportsCount: row.evidence_data?.pdfReportsCount || 1,
-            partnersCount: row.evidence_data?.partnersCount || 2,
-          }));
-          return NextResponse.json({ success: true, projects: mapped });
+        if (!error && data) {
+          return NextResponse.json({ success: true, projects: data.map(mapProjectRow) });
         }
       }
     } catch (e) {
@@ -44,36 +55,47 @@ export async function POST(req: Request) {
     const body = await req.json();
 
     if (isSupabaseConfigured()) {
-      try {
-        const supabase = getSupabaseAdmin();
-        if (supabase) {
-          await supabase.from("projects").insert({
-            organization_id: "22222222-2222-2222-2222-222222222222", // SANEF
+      const supabase = getSupabaseAdmin();
+      if (supabase) {
+        const seq = Math.floor(100 + Math.random() * 900);
+        const { data, error } = await supabase
+          .from("projects")
+          .insert({
+            organization_id: SANEF_ORG_UUID,
             title: body.title,
-            summary: body.summary,
-            detailed_description: body.summary,
-            category: body.category || "Transit Security",
+            summary: body.summary || "",
+            detailed_description: body.outcomes || body.summary || "",
+            category: body.category || "Solar Infrastructure",
             location: body.location || "Lagos, Nigeria",
             project_date: new Date().toISOString().split("T")[0],
-            status: "published",
-            is_featured: true,
+            status: body.status || "Published",
+            is_featured: Boolean(body.featured ?? true),
             evidence_data: {
-              photosCount: 4,
-              pdfReportsCount: 1,
-              partnersCount: 2,
+              referenceCode: body.referenceCode || `SAN-PRJ-2026-${seq}`,
+              dateLabel: body.date || "November 2026",
+              partnerNames: Array.isArray(body.partnerNames)
+                ? body.partnerNames
+                : typeof body.partnerNames === "string"
+                ? body.partnerNames.split(",").map((s: string) => s.trim()).filter(Boolean)
+                : ["SANEF Community Council"],
+              photoCount: Number(body.photoCount ?? 4),
+              pdfCount: Number(body.pdfCount ?? 1),
             },
-          });
+          })
+          .select()
+          .single();
+
+        if (!error && data) {
+          return NextResponse.json({ success: true, project: mapProjectRow(data) });
         }
-      } catch (e) {
-        console.error("Error creating project in Supabase:", e);
+        if (error) {
+          return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+        }
       }
     }
 
     const created = db.createSANEFProject(body);
-    return NextResponse.json({
-      success: true,
-      project: created,
-    });
+    return NextResponse.json({ success: true, project: created });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
@@ -84,30 +106,35 @@ export async function PUT(req: Request) {
     const { id, ...updates } = await req.json();
 
     if (isSupabaseConfigured()) {
-      try {
-        const supabase = getSupabaseAdmin();
-        if (supabase) {
-          await supabase
-            .from("projects")
-            .update({
-              title: updates.title,
-              summary: updates.summary,
-              category: updates.category,
-              location: updates.location,
-              status: updates.status,
-            })
-            .eq("id", id);
+      const supabase = getSupabaseAdmin();
+      if (supabase) {
+        const patch: Record<string, any> = {};
+        if (updates.title !== undefined) patch.title = updates.title;
+        if (updates.summary !== undefined) patch.summary = updates.summary;
+        if (updates.outcomes !== undefined) patch.detailed_description = updates.outcomes;
+        if (updates.category !== undefined) patch.category = updates.category;
+        if (updates.location !== undefined) patch.location = updates.location;
+        if (updates.status !== undefined) patch.status = updates.status;
+        if (updates.featured !== undefined) patch.is_featured = Boolean(updates.featured);
+
+        const { data, error } = await supabase
+          .from("projects")
+          .update(patch)
+          .eq("id", id)
+          .select()
+          .single();
+
+        if (!error && data) {
+          return NextResponse.json({ success: true, project: mapProjectRow(data) });
         }
-      } catch (e) {
-        console.error("Error updating project in Supabase:", e);
+        if (error) {
+          return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+        }
       }
     }
 
     const updated = db.updateSANEFProject(id, updates);
-    return NextResponse.json({
-      success: true,
-      project: updated,
-    });
+    return NextResponse.json({ success: true, project: updated });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
@@ -122,21 +149,16 @@ export async function DELETE(req: Request) {
     }
 
     if (isSupabaseConfigured()) {
-      try {
-        const supabase = getSupabaseAdmin();
-        if (supabase) {
-          await supabase.from("projects").delete().eq("id", id);
-        }
-      } catch (e) {
-        console.error("Error deleting project in Supabase:", e);
+      const supabase = getSupabaseAdmin();
+      if (supabase) {
+        const { error } = await supabase.from("projects").delete().eq("id", id);
+        if (!error) return NextResponse.json({ success: true, deleted: true });
+        return NextResponse.json({ success: false, error: error.message }, { status: 400 });
       }
     }
 
     const deleted = db.deleteSANEFProject(id);
-    return NextResponse.json({
-      success: true,
-      deleted,
-    });
+    return NextResponse.json({ success: true, deleted });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }

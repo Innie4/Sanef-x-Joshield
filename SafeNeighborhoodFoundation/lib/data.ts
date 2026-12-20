@@ -599,10 +599,26 @@ export const SANEF_TESTIMONIALS = [
   },
 ];
 
+export function getDashboardApiUrl(): string {
+  if (process.env.NEXT_PUBLIC_DASHBOARD_API_URL) {
+    return process.env.NEXT_PUBLIC_DASHBOARD_API_URL;
+  }
+  if (typeof window !== "undefined") {
+    const host = window.location.hostname;
+    if (host === "localhost" || host === "127.0.0.1") {
+      return "http://localhost:3000";
+    }
+    return "https://sanef-unified-dashboard.vercel.app";
+  }
+  return process.env.NODE_ENV === "production"
+    ? "https://sanef-unified-dashboard.vercel.app"
+    : "http://localhost:3000";
+}
+
 export async function getLiveProjects(): Promise<SANEFProjectRecord[]> {
   try {
-    const dashboardApi = process.env.NEXT_PUBLIC_DASHBOARD_API_URL || "http://localhost:3000";
-    const res = await fetch(`${dashboardApi}/api/content?type=projects`, { next: { revalidate: 10 } });
+    const dashboardApi = getDashboardApiUrl();
+    const res = await fetch(`${dashboardApi}/api/content?type=projects`, { cache: "no-store" });
     if (res.ok) {
       const json = await res.json();
       if (json.success && json.data && json.data.length > 0) {
@@ -643,8 +659,8 @@ export async function getLiveProjects(): Promise<SANEFProjectRecord[]> {
 
 export async function getLivePartners(): Promise<PartnerProfile[]> {
   try {
-    const dashboardApi = process.env.NEXT_PUBLIC_DASHBOARD_API_URL || "http://localhost:3000";
-    const res = await fetch(`${dashboardApi}/api/content?type=partnerships`, { next: { revalidate: 10 } });
+    const dashboardApi = getDashboardApiUrl();
+    const res = await fetch(`${dashboardApi}/api/content?type=partnerships`, { cache: "no-store" });
     if (res.ok) {
       const json = await res.json();
       if (json.success && json.data && json.data.length > 0) {
@@ -672,8 +688,8 @@ export async function getLivePartners(): Promise<PartnerProfile[]> {
 
 export async function getLiveBlogPosts(): Promise<BlogArticle[]> {
   try {
-    const dashboardApi = process.env.NEXT_PUBLIC_DASHBOARD_API_URL || "http://localhost:3000";
-    const res = await fetch(`${dashboardApi}/api/content?type=blogs&org=org-sanef`, { next: { revalidate: 10 } });
+    const dashboardApi = getDashboardApiUrl();
+    const res = await fetch(`${dashboardApi}/api/content?type=blogs&org=org-sanef`, { cache: "no-store" });
     if (res.ok) {
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
@@ -706,11 +722,11 @@ export async function getLiveBlogPosts(): Promise<BlogArticle[]> {
 
 export async function getLiveMediaAssets(placement?: string): Promise<any[]> {
   try {
-    const dashboardApi = process.env.NEXT_PUBLIC_DASHBOARD_API_URL || "http://localhost:3000";
+    const dashboardApi = getDashboardApiUrl();
     const url = placement
       ? `${dashboardApi}/api/content?type=media&org=org-sanef&placement=${encodeURIComponent(placement)}`
       : `${dashboardApi}/api/content?type=media&org=org-sanef`;
-    const res = await fetch(url, { next: { revalidate: 10 } });
+    const res = await fetch(url, { cache: "no-store" });
     if (res.ok) {
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
@@ -725,8 +741,8 @@ export async function getLiveMediaAssets(placement?: string): Promise<any[]> {
 
 export async function getLiveEvents(): Promise<CommunityEvent[]> {
   try {
-    const dashboardApi = process.env.NEXT_PUBLIC_DASHBOARD_API_URL || "http://localhost:3000";
-    const res = await fetch(`${dashboardApi}/api/content?type=events&org=org-sanef`, { next: { revalidate: 10 } });
+    const dashboardApi = getDashboardApiUrl();
+    const res = await fetch(`${dashboardApi}/api/content?type=events&org=org-sanef`, { cache: "no-store" });
     if (res.ok) {
       const json = await res.json();
       if (json.success && json.data && json.data.length > 0) {
@@ -756,8 +772,8 @@ export async function getLiveEvents(): Promise<CommunityEvent[]> {
 
 export async function getLiveVacancies(): Promise<SANEFVacancy[]> {
   try {
-    const dashboardApi = process.env.NEXT_PUBLIC_DASHBOARD_API_URL || "http://localhost:3000";
-    const res = await fetch(`${dashboardApi}/api/content?type=vacancies&org=org-sanef`, { next: { revalidate: 10 } });
+    const dashboardApi = getDashboardApiUrl();
+    const res = await fetch(`${dashboardApi}/api/content?type=vacancies&org=org-sanef`, { cache: "no-store" });
     if (res.ok) {
       const json = await res.json();
       if (json.success && json.data && json.data.length > 0) {

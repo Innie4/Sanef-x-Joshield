@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { MapPin, CheckCircle2 } from "lucide-react";
-import { SANEF_EVENTS, type CommunityEvent } from "@/lib/data";
+import { SANEF_EVENTS, getDashboardApiUrl, type CommunityEvent } from "@/lib/data";
 
 export default function EventsPage() {
   const [eventsList, setEventsList] = useState<CommunityEvent[]>(SANEF_EVENTS);
@@ -12,8 +12,8 @@ export default function EventsPage() {
   useEffect(() => {
     async function loadEvents() {
       try {
-        const dashboardApi = process.env.NEXT_PUBLIC_DASHBOARD_API_URL || "http://localhost:3000";
-        const res = await fetch(`${dashboardApi}/api/content?type=events&org=org-sanef`);
+        const dashboardApi = getDashboardApiUrl();
+        const res = await fetch(`${dashboardApi}/api/content?type=events&org=org-sanef`, { cache: "no-store" });
         if (res.ok) {
           const json = await res.json();
           if (json.success && json.data && json.data.length > 0) {

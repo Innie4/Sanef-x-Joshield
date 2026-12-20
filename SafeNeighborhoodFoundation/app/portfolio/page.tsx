@@ -14,7 +14,7 @@ import {
   Camera,
   ChevronDown,
 } from "lucide-react";
-import { SANEF_PROJECTS, type SANEFProjectRecord } from "@/lib/data";
+import { SANEF_PROJECTS, getDashboardApiUrl, type SANEFProjectRecord } from "@/lib/data";
 
 function PortfolioArchiveContent() {
   const searchParams = useSearchParams();
@@ -31,8 +31,8 @@ function PortfolioArchiveContent() {
   useEffect(() => {
     async function loadProjects() {
       try {
-        const dashboardApi = process.env.NEXT_PUBLIC_DASHBOARD_API_URL || "http://localhost:3000";
-        const res = await fetch(`${dashboardApi}/api/content?type=projects`);
+        const dashboardApi = getDashboardApiUrl();
+        const res = await fetch(`${dashboardApi}/api/content?type=projects`, { cache: "no-store" });
         if (res.ok) {
           const json = await res.json();
           if (json.success && json.data && json.data.length > 0) {

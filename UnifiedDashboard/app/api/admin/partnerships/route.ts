@@ -1,27 +1,34 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/data-store";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+import { SANEF_ORG_UUID } from "@/lib/supabase-helpers";
+
+function mapPartnershipRow(row: any) {
+  return {
+    id: row.id,
+    organizationId: "org-sanef" as const,
+    partnerName: row.name,
+    partnershipPeriod: row.partnership_period || "2026 – Present",
+    partnershipType: row.partnership_type || "Technical Partner",
+    jointProjects: [row.profile_summary || "Community Safety Project"],
+    contributions: row.contributions_summary || "Operational coordination.",
+    outcomes: "Under active execution.",
+    status: "Active",
+    evidenceCount: 3,
+  };
+}
 
 export async function GET() {
   if (isSupabaseConfigured()) {
     try {
       const supabase = getSupabaseAdmin();
       if (supabase) {
-        const { data } = await supabase.from("partnerships").select("*");
-        if (data && data.length > 0) {
-          const mapped = data.map((row: any) => ({
-            id: row.id,
-            organizationId: "org-sanef",
-            partnerName: row.name,
-            partnershipPeriod: row.partnership_period || "2026 – Present",
-            partnershipType: row.partnership_type || "Technical Partner",
-            jointProjects: [row.profile_summary || "Community Safety Project"],
-            contributions: row.contributions_summary || "Operational coordination.",
-            outcomes: "Under active execution.",
-            status: "Active",
-            evidenceCount: 3,
-          }));
-          return NextResponse.json({ success: true, partnerships: mapped });
+        const { data, error } = await supabase
+          .from("partnerships")
+          .select("*")
+          .order("created_at", { ascending: false });
+        if (!error && data) {
+          return NextResponse.json({ success: true, partnerships: data.map(mapPartnershipRow) });
         }
       }
     } catch (e) {
@@ -40,20 +47,27 @@ export async function POST(req: Request) {
     const body = await req.json();
 
     if (isSupabaseConfigured()) {
-      try {
-        const supabase = getSupabaseAdmin();
-        if (supabase) {
-          await supabase.from("partnerships").insert({
-            organization_id: "22222222-2222-2222-2222-222222222222",
+      const supabase = getSupabaseAdmin();
+      if (supabase) {
+        const { data, error } = await supabase
+          .from("partnerships")
+          .insert({
+            organization_id: SANEF_ORG_UUID,
             name: body.partnerName,
-            partnership_type: body.partnershipType,
-            partnership_period: body.partnershipPeriod,
-            profile_summary: body.contributions,
-            contributions_summary: body.contributions,
-          });
+            partnership_type: body.partnershipType || "Technical Partner",
+            partnership_period: body.partnershipPeriod || "2026 – Present",
+            profile_summary: Array.isArray(body.jointProjects) ? body.jointProjects[0] : (body.jointProjects || body.contributions || "Community Safety Project"),
+            contributions_summary: body.contributions || "",
+          })
+          .select()
+          .single();
+
+        if (!error && data) {
+          return NextResponse.json({ success: true, partnership: mapPartnershipRow(data) });
         }
-      } catch (e) {
-        console.error("Error creating partnership in Supabase:", e);
+        if (error) {
+          return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+        }
       }
     }
 
@@ -69,21 +83,27 @@ export async function PUT(req: Request) {
     const { id, ...updates } = await req.json();
 
     if (isSupabaseConfigured()) {
-      try {
-        const supabase = getSupabaseAdmin();
-        if (supabase) {
-          await supabase
-            .from("partnerships")
-            .update({
-              name: updates.partnerName,
-              partnership_type: updates.partnershipType,
-              partnership_period: updates.partnershipPeriod,
-              contributions_summary: updates.contributions,
-            })
-            .eq("id", id);
+      const supabase = getSupabaseAdmin();
+      if (supabase) {
+        const patch: Record<string, any> = {};
+        if (updates.partnerName !== undefined) patch.name = updates.partnerName;
+        if (updates.partnershipType !== undefined) patch.partnership_type = updates.partnershipType;
+        if (updates.partnershipPeriod !== undefined) patch.partnership_period = updates.partnershipPeriod;
+        if (updates.contributions !== undefined) patch.contributions_summary = updates.contributions;
+
+        const { data, error } = await supabase
+          .from("partnerships")
+          .update(patch)
+          .eq("id", id)
+          .select()
+          .single();
+
+        if (!error && data) {
+          return NextResponse.json({ success: true, partnership: mapPartnershipRow(data) });
         }
-      } catch (e) {
-        console.error("Error updating partnership in Supabase:", e);
+        if (error) {
+          return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+        }
       }
     }
 
@@ -103,13 +123,11 @@ export async function DELETE(req: Request) {
     }
 
     if (isSupabaseConfigured()) {
-      try {
-        const supabase = getSupabaseAdmin();
-        if (supabase) {
-          await supabase.from("partnerships").delete().eq("id", id);
-        }
-      } catch (e) {
-        console.error("Error deleting partnership in Supabase:", e);
+      const supabase = getSupabaseAdmin();
+      if (supabase) {
+        const { error } = await supabase.from("partnerships").delete().eq("id", id);
+        if (!error) return NextResponse.json({ success: true, deleted: true });
+        return NextResponse.json({ success: false, error: error.message }, { status: 400 });
       }
     }
 
