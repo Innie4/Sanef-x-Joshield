@@ -5,7 +5,7 @@ import Link from "next/link";
 import { CLIENT_TESTIMONIALS, getLiveTestimonials, type ClientTestimonial } from "@/lib/data";
 
 export default function TestimonialsPage() {
-  const [testimonialsList, setTestimonialsList] = useState<ClientTestimonial[]>(CLIENT_TESTIMONIALS);
+  const [testimonialsList, setTestimonialsList] = useState<ClientTestimonial[]>([]);
   const [filter, setFilter] = useState("All");
   const cats = ["All", "Security Services", "Consultancy", "Training"];
 

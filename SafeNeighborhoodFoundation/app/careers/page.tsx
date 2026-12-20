@@ -5,14 +5,14 @@ import { MapPin, Calendar, CheckCircle2 } from "lucide-react";
 import { SANEF_VACANCIES, getLiveVacancies, type SANEFVacancy } from "@/lib/data";
 
 export default function CareersPage() {
-  const [vacanciesList, setVacanciesList] = useState<SANEFVacancy[]>(SANEF_VACANCIES);
+  const [vacanciesList, setVacanciesList] = useState<SANEFVacancy[]>([]);
   const [selectedVacancy, setSelectedVacancy] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const [form, setForm] = useState({ name: "", email: "", phone: "", note: "" });
 
   useEffect(() => {
     getLiveVacancies().then((live) => {
-      if (live && live.length > 0) setVacanciesList(live);
+      if (live) setVacanciesList(live);
     });
   }, []);
 

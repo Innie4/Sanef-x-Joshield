@@ -6,13 +6,13 @@ import { ArrowRight, Shield, Calendar, Clock, User, FileText } from "lucide-reac
 import { JOSSY_BLOG_POSTS, getLiveBlogPosts, type JossyBlogPost } from "@/lib/data";
 
 export default function BlogPage() {
-  const [posts, setPosts] = useState<JossyBlogPost[]>(JOSSY_BLOG_POSTS);
+  const [posts, setPosts] = useState<JossyBlogPost[]>([]);
   const [category, setCategory] = useState("All");
   const categories = ["All", "Tactical Operations", "Corporate Security", "Risk Intelligence", "Guard Protocol"];
 
   useEffect(() => {
     getLiveBlogPosts().then((live) => {
-      if (live && live.length > 0) {
+      if (live) {
         setPosts(live);
       }
     });

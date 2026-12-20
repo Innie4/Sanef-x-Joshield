@@ -8,7 +8,7 @@ import JobApplicationModal from "@/components/JobApplicationModal";
 const LOCATION_FILTERS = ["All", "Lagos", "Abuja", "Port Harcourt"] as const;
 
 export default function CareersPage() {
-  const [vacanciesList, setVacanciesList] = useState<SecurityVacancy[]>(SECURITY_VACANCIES);
+  const [vacanciesList, setVacanciesList] = useState<SecurityVacancy[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalRole, setModalRole] = useState("");
   const [isGeneralPool, setIsGeneralPool] = useState(false);
