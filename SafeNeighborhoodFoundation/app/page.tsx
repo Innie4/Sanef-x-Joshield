@@ -364,14 +364,14 @@ export default function HomePage() {
       <section className="py-20 lg:py-28">
         <div className="mx-auto flex max-w-[1200px] flex-col justify-between gap-8 px-4 sm:px-6 lg:flex-row lg:items-end lg:px-8">
           <h2 className="max-w-[720px] text-[44px] font-bold leading-[1] tracking-[-0.04em] sm:text-[72px]">
-            ₦344,000 lights{" "}
-            <span className="font-accent font-normal italic text-[#1B4332]">one</span> more pole.
+            Support{" "}
+            <span className="font-accent font-normal italic text-[#1B4332]">one</span> more safety & justice outreach.
           </h2>
           <Link
             href="/donate"
             className="inline-flex shrink-0 items-center gap-2 self-start rounded-full bg-[#C85A32] px-7 py-4 text-[15px] font-semibold text-white hover:bg-[#AE4B27] lg:self-auto"
           >
-            Fund a pole
+            Support our work
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
