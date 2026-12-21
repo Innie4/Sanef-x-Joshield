@@ -24,9 +24,9 @@ const SHORT_TITLES: Record<string, string> = {
 };
 
 const NUMBERS = [
-  { value: "142", label: "solar poles lit" },
-  { value: "64,850", label: "people walk them weekly" },
-  { value: "−43%", label: "fewer incidents after dark" },
+  { value: "5", label: "core safety & justice pillars" },
+  { value: "255+", label: "inmates & residents reached" },
+  { value: "4", label: "institutional & donor partners" },
 ];
 
 export default function HomePage() {
@@ -46,8 +46,9 @@ export default function HomePage() {
       setPartners(parts);
 
       // Load live media placements
-      const hero = await getLiveMediaAssets("Home Hero Documentary");
-      if (hero && hero.length > 0) setHeroMedia(hero[0]);
+      const heroBanner = await getLiveMediaAssets("Hero Banner");
+      const heroDoc = heroBanner && heroBanner.length > 0 ? heroBanner : await getLiveMediaAssets("Home Hero Documentary");
+      if (heroDoc && heroDoc.length > 0) setHeroMedia(heroDoc[0]);
 
       const allMedia = await getLiveMediaAssets();
       const video = allMedia.find((m: any) => m.placement === "Documentary Video Reel") ||
@@ -76,7 +77,7 @@ export default function HomePage() {
             <span
               aria-hidden
               className="inline-block h-[0.72em] w-[1.6em] rounded-full bg-cover bg-center align-middle"
-              style={{ backgroundImage: "url(/images/neighborhood-children.jpg)" }}
+              style={{ backgroundImage: "url(https://hgziutdrwiugtzzbvipe.supabase.co/storage/v1/object/public/media/org-sanef/1797784289138_rally_2_coalition.jpg)" }}
             />
             <span className="font-accent font-normal italic tracking-[-0.02em] text-[#1B4332]">
               built
@@ -122,8 +123,8 @@ export default function HomePage() {
             />
           ) : (
             <img
-              src={heroMedia?.url || "/images/ajegunle-solar-dusk.jpg"}
-              alt="Boundary Road school route in Ajegunle, lit by SANEF solar poles at dusk"
+              src={heroMedia?.url || "https://hgziutdrwiugtzzbvipe.supabase.co/storage/v1/object/public/media/org-sanef/1797784287013_rally_1_banner.jpg"}
+              alt={heroMedia?.description || "Safe Neighbourhood Foundation (SANEF) and Akwa Ibom State ACJL Working Group community safety and justice reform outreach"}
               className="aspect-[4/5] w-full object-cover sm:aspect-[21/9]"
             />
           )}
